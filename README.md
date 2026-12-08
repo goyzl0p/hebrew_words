@@ -11,63 +11,69 @@
 
 </div>
 
-> **Mission:** A small offline trainer for the most useful Hebrew words. Ten parts of speech, five levels, and a progress map that shows where to go next.
+## What is inside
 
----
+- 576 words at A1–A2 level.
+- 10 parts of speech and 5 difficulty levels.
+- Letter-by-letter learning, two-way practice, word list, progress map.
+- Ready audio, on-screen keyboard, offline.
 
-## 1. At a Glance
+## Quick start
 
-| Fact | Value |
-|---|---|
-| **Words** | 576, A1–A2 |
-| **Parts of speech** | 10 |
-| **Levels** | 5, from basics to rare |
-| **Audio** | 576 bundled mp3 files |
-| **Build** | none |
-| **Network** | not needed |
+1. Pick a part of speech and a level in **Filters**.
+2. Type the word letter by letter from right to left.
+3. On a mistake fix only the red cells.
+4. Practise learned words in **Review**.
+5. Open **Progress** to find weak categories.
 
----
+## Filters
 
-## 2. Quick Start
+- The Filters sheet: part of speech, level, counts.
+- **Select all** and **Clear** work on the current filter.
+- **Reset filter** returns all parts of speech and levels.
 
-1. Open [the app](https://goyzl0p.github.io/hebrew_words/).
-2. Pick a part of speech and a level in **Filters**.
-3. Type the word letter by letter, right to left.
-4. Fix only the red cells after a mistake.
-5. Review learned words in **Review**.
-6. Open **Progress** to find weak categories.
+## Learn
 
----
+- The card shows an emoji, the meaning, audio and letter cells.
+- The last letter turns into its final form.
+- On a mistake correct letters stay. Fix only the red cells.
 
-## 3. Screens
+## Review
 
-| Screen | What it does |
-|---|---|
-| **Learn** | Shows an emoji, the meaning, audio and letter cells. |
-| **Practice** | Asks for the word or the meaning, in both directions. |
-| **Words** | The full list with search, checkboxes, sort and accuracy. |
-| **Progress** | A part-of-speech × level map, streak, accuracy and 30-day history. |
+- **Practice:** translation → Hebrew or Hebrew → translation. Russian and English answers are accepted.
+- **Words:** the full list, search, checkboxes, sort, accuracy.
+- **Progress:** a part-of-speech × level map, streak, accuracy, 30-day history.
 
-### Filters
+## Settings
 
-The Filters sheet holds the part of speech, the level and their counts. **Select all** and **Clear** work on the current filter. **Reset filter** returns everything.
+- Theme: light, dark, system.
+- Emoji: on / off.
+- Transliteration: on / off.
+- Interface language: Russian or English.
+- Reset progress.
 
-### Settings
+## Speech
 
-Theme, emoji, transliteration, interface language and reset progress. The theme can follow the system.
+- Ready mp3 files live in `audio/`, voice `he-IL-HilaNeural`.
+- The slow button plays the same file at 0.75.
+- If a file is missing, the system voice is used.
 
----
+## For developers
 
-## 4. For Developers
+<details>
+<summary>Data, build, storage</summary>
 
-The dictionary lives in `vocabulary/*.json`. One file per part of speech.
+Dictionary sources: `vocabulary/*.json`, one file per part of speech.
 
 ```json
 {"hebrew":"לחם","hebrewNikud":"לֶחֶם","translit":"лехем","translitEn":"lechem",
  "ru":"хлеб","en":"bread","pos":"noun","level":1,"emoji":"🍞","topic":"food"}
 ```
 
-Build the data and the audio:
+- `pos`: `noun`, `verb`, `adj`, `adv`, `num`, `pron`, `part`, `prep`, `interj`, `conj`.
+- `level`: 1–5, where 1 is the basics and 5 is rare or literary.
+
+Build:
 
 ```fish
 python3 tools/build-data.py
@@ -75,29 +81,14 @@ pip install edge-tts
 python3 tools/build-audio.py
 ```
 
-<details>
-<summary>Storage keys</summary>
+`localStorage` keys: `hebrew_v3_learned`, `hebrew_v3_stats`, `hebrew_v3_selected`, `hebrew_v3_history`, `hebrew_v3_pos`, `hebrew_v3_level`, `hebrew_v3_sort`, `hebrew_v3_lang`, `hebrew_v3_keyboard`, `hebrew_v3_emoji`, `hebrew_v3_translit`, `hebrew_v3_reverse`, `hebrew_v3_script`, `hebrew_theme_v1`.
 
-`hebrew_v3_learned`, `hebrew_v3_stats`, `hebrew_v3_selected`, `hebrew_v3_history`, `hebrew_v3_pos`, `hebrew_v3_level`, `hebrew_v3_sort`, `hebrew_v3_lang`, `hebrew_v3_keyboard`, `hebrew_v3_emoji`, `hebrew_v3_translit`, `hebrew_v3_reverse`, `hebrew_v3_script`, `hebrew_theme_v1`.
+Version 2 keys (`hebrew100_*`) are no longer read.
 
 </details>
 
----
-
-## 5. Limits
+## Limits
 
 - No spaced repetition: the practice queue is random.
 - Progress lives only in the browser.
-- The mp3 files take about 7 MB.
-
----
-
-## 6. Roadmap
-
-- [ ] Spaced repetition.
-- [ ] Progress sync between devices.
-- [ ] Import of the old `hebrew100_*` progress.
-
----
-
-*Offline by design. No account, no server, no tracking.*
+- The mp3 files take about 7 MB. New words must be voiced by the script.
