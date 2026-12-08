@@ -1,9 +1,6 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
-  <img src="assets/hero-light.svg" width="100%" alt="Hebrew · 576 Words">
-</picture>
+<img src="assets/hero.svg" width="100%" alt="Hebrew · 576 Words">
 
 [![Live](https://img.shields.io/badge/live-open-c8654d?style=flat-square)](https://goyzl0p.github.io/hebrew_words/)
 ![Offline](https://img.shields.io/badge/offline-yes-6b8e4e?style=flat-square)
@@ -58,37 +55,8 @@
 - The slow button plays the same file at 0.75.
 - If a file is missing, the system voice is used.
 
-## For developers
-
-<details>
-<summary>Data, build, storage</summary>
-
-Dictionary sources: `vocabulary/*.json`, one file per part of speech.
-
-```json
-{"hebrew":"לחם","hebrewNikud":"לֶחֶם","translit":"лехем","translitEn":"lechem",
- "ru":"хлеб","en":"bread","pos":"noun","level":1,"emoji":"🍞","topic":"food"}
-```
-
-- `pos`: `noun`, `verb`, `adj`, `adv`, `num`, `pron`, `part`, `prep`, `interj`, `conj`.
-- `level`: 1–5, where 1 is the basics and 5 is rare or literary.
-
-Build:
-
-```fish
-python3 tools/build-data.py
-pip install edge-tts
-python3 tools/build-audio.py
-```
-
-`localStorage` keys: `hebrew_v3_learned`, `hebrew_v3_stats`, `hebrew_v3_selected`, `hebrew_v3_history`, `hebrew_v3_pos`, `hebrew_v3_level`, `hebrew_v3_sort`, `hebrew_v3_lang`, `hebrew_v3_keyboard`, `hebrew_v3_emoji`, `hebrew_v3_translit`, `hebrew_v3_reverse`, `hebrew_v3_script`, `hebrew_theme_v1`.
-
-Version 2 keys (`hebrew100_*`) are no longer read.
-
-</details>
-
 ## Limits
 
 - No spaced repetition: the practice queue is random.
 - Progress lives only in the browser.
-- The mp3 files take about 7 MB. New words must be voiced by the script.
+- The mp3 files take about 7 MB.
