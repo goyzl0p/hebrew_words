@@ -1,223 +1,158 @@
-# Hebrew · 100 Words — Word Trainer
+# Hebrew · 576 Words — Trainer
 
 [Open the app](https://websamurai01.github.io/hebrewcommonwords/) · [Русская версия](README_RU.md)
 
-An offline app for learning 100 common Hebrew words: letter-by-letter learning, memory checks, a dictionary with statistics, speech synthesis, and a built-in Hebrew keyboard.
+A single-page offline app for learning Hebrew words. 576 words at A1–A2 level, 10 parts of speech, 5 difficulty levels. Letter-by-letter learning, memory checks, a searchable word list, a category progress map and a daily history.
 
 ---
 
 ## Quick start
 
-1. [Open the app](https://websamurai01.github.io/hebrewcommonwords/)
-2. In the **Learn** tab, type the displayed word letter by letter, right to left.
-3. A correctly typed word is marked as learned and the progress increases.
-4. Open the **Review** tab to practise learned words.
-5. Use the **Dictionary** section to choose words for practice and inspect statistics.
-6. On devices without a Hebrew layout, use the built-in on-screen keyboard (⌨️ button).
+1. [Open the app](https://websamurai01.github.io/hebrewcommonwords/).
+2. Pick a part of speech and a level in the filters. “All” means no limit.
+3. On **Learn**, type the shown word letter by letter from right to left.
+4. Open **Review** to practise what you learned.
+5. Open **Progress** to find weak categories.
 
-The app needs no installation and works offline. The interface starts in Russian; switch to English with the 🇺🇸 flag.
-
----
-
-## Learn screen
-
-The card shows:
-
-- an emoji hint;
-- the English meaning;
-- audio buttons **🔊 1.0x** and **🐢 0.75x**;
-- letter cells for typing.
-
-### Typing a word
-
-- Type one letter per cell, right to left.
-- Focus advances automatically after each letter.
-- Backspace moves back to the previous cell.
-- In the last cell, a regular letter is automatically converted to its final form (for example, מ → ם).
-- The answer is checked automatically when all cells are filled.
-- On mistakes, the wrong cells are highlighted and shake. Retype the whole word, including the letters that were already correct.
-- A correct word is added to the learned set, then the next unlearned word appears.
-- When all 100 words are learned, a congratulation dialog appears.
+The app needs no install and works offline. Fonts are bundled in `fonts/`.
 
 ---
 
-## Review screen
+## Filters
+
+The filters are shared by learning, practice and the word list.
+
+- **Part of speech:** all, nouns, verbs, adjectives, adverbs, numerals, pronouns, particles, prepositions, interjections, conjunctions.
+- **Level:** all, 1–5. Dot colour: green, yellow, orange, red, black.
+- A chip count uses the other filter too.
+- **Select all** selects every word in the current filter, including unlearned words.
+- **Clear** removes the selection in the current filter.
+- **Reset filter** returns “all parts of speech” and “all levels”.
+
+---
+
+## Learn
+
+The card shows an emoji, the meaning, audio buttons and letter cells.
+
+- Type one letter per cell, from right to left.
+- The last letter turns into its final form (מ → ם).
+- The answer is checked when every cell is filled.
+- On a mistake the red cells stay in place. Correct letters are not erased. Fix only the red cells.
+- A correct answer marks the word as learned and adds one new word to today’s history.
+- When every word in the filter is learned, a message and a reset button appear.
+
+---
+
+## Review
+
+Three tabs: **Practice**, **Words**, **Progress**.
 
 ### Practice
 
-- The app shows an emoji and the English meaning.
-- Type the entire Hebrew word.
-- Press **Check** or Enter.
-- On a correct answer:
-  - the word is recorded;
-  - a dialog shows its transliteration and Hebrew spelling;
-  - the word is spoken if a voice is available.
-- On a mistake:
-  - the input shakes;
-  - the correct spelling is displayed;
-  - the word is re-queued and will appear again.
-- A line above the card explains whether all learned words or only the selected words are being practised.
+- **“Translation → Hebrew”** shows the meaning; type the word.
+- **“Hebrew → Translation”** shows the word; type the meaning. Russian and English answers are accepted.
+- A Hebrew prompt can use plain script, niqqud or cursive.
+- If words are selected, only they are practised. If nothing is selected, all learned words in the filter are used.
+- Selected unlearned words are practised too. They do not become learned.
+- “Show answer” records a mistake and puts the word back in the queue.
 
-### Dictionary
+### Words
 
-- Contains learned words only.
-- Each row shows:
-  - Hebrew;
-  - transliteration (Cyrillic or Latin depending on the interface language);
-  - the English meaning;
-  - accuracy and attempt count.
-- Tap the transliteration to hear the word.
-- Checkboxes let you select a subset of words for practice.
-- Controls:
-  - **Select all**;
-  - **Clear all**;
-  - sorting: standard order → hardest first → easiest first.
-- If nothing is selected, all learned words are practised.
-- Selection and sorting are saved.
+- The full dictionary, not only learned words.
+- Search by Hebrew, meaning or transliteration.
+- A checkbox selects a word for practice.
+- A “new” badge marks an unlearned word.
+- Sort: in order, hardest first, easiest first.
+- A percent and a bar show practice accuracy.
 
----
+### Progress
 
-## On-screen keyboard
+The “part of speech × level” map:
 
-The ⌨️ button in the header opens and closes a Hebrew key panel.
+- a rectangle shows the learned share of that category;
+- colour shows answer accuracy: green ≥ 80%, yellow 50–79%, red < 50%;
+- the right column shows learned words and all words of that part of speech;
+- the bottom row shows totals per level;
+- tapping a cell sets the filter and opens Learn.
 
-- 28 keys: 22 basic letters, 5 final forms, and Backspace.
-- The keyboard is open by default on desktop and closed by default on touch devices, unless you changed the setting.
-- Its state is saved in `localStorage`.
-- In Learn mode, a letter goes into the current/next cell and focus advances.
-- In Practice mode, a letter is appended to the review input.
-- Backspace removes the last letter or clears the current cell.
-- While the built-in keyboard is open on a phone, the native soft keyboard is suppressed to avoid focus conflicts.
-- To use the phone’s normal keyboard, close the built-in panel with ⌨️ or ✕.
-- The panel hides in the Dictionary; pressing ⌨️ there switches back to Practice and opens the keyboard.
-- A physical Hebrew keyboard also works.
+History:
+
+- new words per day, last 30 days;
+- accuracy per day, last 30 days;
+- total learned, day streak, 7-day accuracy.
+
+History is stored per day: new words, correct answers, mistakes.
 
 ---
 
-## Speech synthesis (TTS)
+## Speech
 
-Audio buttons are on the Learn card; transliteration in the Dictionary is also tappable.
-
-Voice priority:
-
-1. Hebrew voice — speaks the actual Hebrew word.
-2. Interface-language voice — speaks the transliteration (Russian or English).
-3. English voice — speaks the Latin transliteration.
-4. Any available voice with the Latin transliteration.
-
-Details:
-
-- Voices come from the browser and operating system.
-- The voice list refreshes on `voiceschanged` and before every utterance.
-- If voices load late, one retry is attempted.
-- If no voices exist at all, a “Speech is not available in this browser” toast is shown.
-- On iOS, playback starts only from a user action (audio button, Check, or Dictionary tap). Autoplay on card display is intentionally disabled.
-- On Android, a system TTS engine with the required voices must be installed.
-- Some Linux Chromium builds without `speech-dispatcher` have no voices; this is a system limitation, not an app bug.
+- 🔊 and 🐢 buttons on the Learn card.
+- If the system has a Hebrew voice, the Hebrew word is read.
+- If there is no Hebrew voice, the transliteration is used.
+- On iOS, sound starts only after a tap.
 
 ---
 
-## Interface language
+## Data
 
-Flags in the header:
+Dictionary sources live in `vocabulary/*.json`. One file per part of speech. Fields:
 
-- 🇷🇺 — Russian interface and Cyrillic transliteration;
-- 🇺🇸 — English interface and Latin transliteration.
+```json
+{
+  "hebrew": "לחם",
+  "hebrewNikud": "לֶחֶם",
+  "translit": "лехем",
+  "translitEn": "lechem",
+  "ru": "хлеб",
+  "en": "bread",
+  "pos": "noun",
+  "level": 1,
+  "emoji": "🍞",
+  "topic": "food"
+}
+```
 
-Switching changes:
+- `pos`: `noun`, `verb`, `adj`, `adv`, `num`, `pron`, `part`, `prep`, `interj`, `conj`.
+- `level`: 1–5, where 1 is the basics and 5 is rare or literary.
+- `hebrew` has no niqqud; `hebrewNikud` has full niqqud.
+- `translit` and `translitEn` are not shown in the app. They are only a fallback for speech.
 
-- all labels, buttons, empty states, and the reset confirmation;
-- transliteration in the dictionary and dialogs;
-- the fallback TTS language;
-- theme and keyboard labels.
+Build `js/data.js` from the JSON files:
 
-The choice is saved in `localStorage`. The English meaning on cards and in the dictionary stays in English in both modes.
+```fish
+python3 tools/build-data.py
+```
+
+The script checks fields, levels, parts of speech and duplicates, then sorts words by level and part of speech.
 
 ---
 
-## Dark theme
+## Storage
 
-The 🌙 / ☀️ button in the header:
-
-- 🌙 — enable dark mode;
-- ☀️ — return to light mode.
-
-The theme:
-
-- is saved in `localStorage` under the shared key `hebrew_theme_v1`;
-- is also used by the “Hebrew · Alphabet” app when storage is shared;
-- follows the system theme on first launch if no preference is saved;
-- is applied before styles load, so there is no light flash;
-- also updates the mobile browser theme colour.
-
----
-
-## Saving and reset
-
-Saved data:
-
-- learned words;
-- correct/incorrect statistics;
-- selected words for practice;
-- dictionary sorting;
-- language, keyboard state, and theme.
-
-The **Reset progress** button at the bottom:
-
-- clears learned words, selection, and statistics;
-- keeps the language, keyboard, theme, and sorting.
-
-A confirmation is requested before resetting.
-
-### `localStorage` keys
-
-| Key | Purpose |
+| Key | Contents |
 |---|---|
-| `hebrew100_learned_v2` | learned words |
-| `hebrew100_stats_v2` | answer statistics |
-| `hebrew100_selected_v2` | words selected for practice |
-| `hebrew100_sort_v2` | dictionary sort mode |
-| `hebrew100_lang_v1` | interface language |
-| `hebrew100_keyboard_v1` | on-screen keyboard state |
-| `hebrew_theme_v1` | theme (shared with the alphabet trainer) |
+| `hebrew_v3_learned` | learned words |
+| `hebrew_v3_stats` | answer accuracy per word |
+| `hebrew_v3_selected` | words selected for practice |
+| `hebrew_v3_history` | daily history |
+| `hebrew_v3_pos` | part-of-speech filter |
+| `hebrew_v3_level` | level filter |
+| `hebrew_v3_sort` | word list sort |
+| `hebrew_v3_lang` | interface language |
+| `hebrew_v3_keyboard` | on-screen keyboard state |
+| `hebrew_v3_emoji` | emoji visibility |
+| `hebrew_v3_reverse` | practice mode |
+| `hebrew_v3_script` | Hebrew script style |
+| `hebrew_theme_v1` | theme |
+
+Version 2 keys (`hebrew100_*`) are no longer read. Old progress is not migrated.
 
 ---
 
-## Tips
+## Limits
 
-- Learn a few words in Learn first, otherwise Review will be empty.
-- Use Dictionary checkboxes to focus on difficult words.
-- “Hardest first” sorting quickly surfaces problematic words.
-- If a word cannot be typed, check the Hebrew layout or use the on-screen keyboard.
-- On a phone, the native keyboard is intentionally blocked while the built-in keyboard is open for stable input.
-
----
-
-## FAQ
-
-**Why is there no speech on desktop?**
-The browser or system has no available voices. Install an OS voice package or try Chrome/Edge/Safari. On Linux, `speech-dispatcher` is often required.
-
-**Why doesn’t audio start automatically on iOS?**
-iOS allows speech synthesis only after user interaction. The app never autoplays; press an audio button, Check, or a Dictionary transliteration.
-
-**The phone keyboard opens together with the built-in one.**
-Make sure the in-app keyboard is open: in that state, input fields suppress the native keyboard. If you want the native keyboard, close the built-in one.
-
-**Why is the last letter rejected?**
-Final forms are used at the end of a word. In Learn mode they are inserted automatically; in Review the last letter is normalized. Check that the correct form is used.
-
-**Does progress disappear in private browsing?**
-Yes, if `localStorage` is blocked or in a private window, progress may not survive after closing the tab.
-
-**Does it work offline?**
-Yes. All code and data are contained in files next to `index.html`.
-
----
-
-## Technical notes
-
-- No dependencies, no build step: `index.html`, `css/style.css`, `js/data.js`, `js/app.js`.
-- Vanilla JavaScript.
-- Supported in modern Chrome, Edge, Firefox, Safari, and mobile browsers.
-- Speech output depends on voices installed in the browser/OS.
+- No spaced repetition. The practice queue is random.
+- History lives only in the browser. Clearing site data deletes progress.
+- Speech depends on system voices.

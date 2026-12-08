@@ -1,3 +1,19 @@
+  @font-face {
+    font-family: 'Noto Serif Hebrew';
+    font-style: normal;
+    font-weight: 400 700;
+    font-display: swap;
+    src: url('../fonts/NotoSerifHebrew-hebrew.woff2') format('woff2');
+    unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+  }
+  @font-face {
+    font-family: 'Gveret Levin';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('../fonts/GveretLevin-hebrew.woff2') format('woff2');
+    unicode-range: U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+  }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   :root {
     color-scheme: light;
@@ -29,6 +45,12 @@
     --hebrew: "Noto Serif Hebrew", "Frank Ruhl Libre", "David Libre", "Noto Sans Hebrew",
               "Times New Roman", "DejaVu Sans", serif;
     --hebrew-cursive: "Gveret Levin", var(--hebrew);
+    --lv1: #4f9d4f;
+    --lv2: #c9a227;
+    --lv3: #d97b29;
+    --lv4: #c0392b;
+    --lv5: #1c1a17;
+    --acc-mid: #d9a62e;
   }
   html[data-theme="dark"] {
     color-scheme: dark;
@@ -57,6 +79,12 @@
     --emoji-filter: drop-shadow(0 6px 18px rgba(0, 0, 0, .5));
     --shadow: 0 8px 28px rgba(0, 0, 0, .45);
     --shadow-soft: 0 4px 14px rgba(0, 0, 0, .3);
+    --lv1: #7cc47c;
+    --lv2: #e0bd4f;
+    --lv3: #f0975a;
+    --lv4: #e8796a;
+    --lv5: #efe9de;
+    --acc-mid: #e0bd4f;
   }
   html[data-theme="dark"] .flag-btn.active {
     box-shadow: 0 0 0 2px rgba(224, 138, 106, .3);
@@ -173,6 +201,7 @@
   }
   .cell {
     width: 50px; height: 62px; text-align: center;
+    font-family: var(--hebrew);
     font-size: 28px; font-weight: 700; color: var(--text);
     background: var(--input-bg); border: 2px solid var(--border);
     border-radius: 13px; padding: 0; outline: none;
@@ -197,6 +226,7 @@
   }
   .review-input {
     width: 100%; text-align: center; font-size: 28px; font-weight: 700;
+    font-family: var(--hebrew);
     padding: 14px; background: var(--input-bg); border: 2px solid var(--border);
     border-radius: 14px; color: var(--text); direction: rtl; outline: none;
     transition: all .2s; caret-color: var(--accent);
@@ -231,11 +261,8 @@
   @keyframes pop { from {transform:scale(.9);opacity:0;} to {transform:none;opacity:1;} }
   .modal-emoji { font-size: 52px; margin-bottom: 10px; }
   .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; color: var(--text); }
-  .modal-translit {
-    font-size: 24px; color: var(--accent); font-weight: 700;
-    margin: 10px 0 4px; direction: rtl;
-  }
-  .modal-hebrew { font-size: 16px; color: var(--muted); direction: rtl; font-weight: 600; }
+  .modal-hebrew { font-family: var(--hebrew); font-size: 16px; color: var(--muted); direction: rtl; font-weight: 600; }
+  .modal-meaning { font-size: 14px; color: var(--muted); font-weight: 600; margin-top: 4px; }
   .empty {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     flex: 1; text-align: center; color: var(--muted); padding: 30px 20px;
@@ -276,9 +303,6 @@
   }
 
   
-  .pos-filter {
-    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
-  }
   .pos-chip {
     flex: 1 1 auto; background: var(--card2); border: 1px solid var(--border);
     color: var(--muted); border-radius: 999px; padding: 8px 10px;
@@ -291,15 +315,6 @@
     background: rgba(200, 101, 77, .08);
   }
 
-  .dict-selected-info {
-    text-align: center; font-size: 12px; font-weight: 700; color: var(--accent2);
-    padding: 9px 12px; background: rgba(45, 125, 140, .07);
-    border: 1px solid rgba(45, 125, 140, .15);
-    border-radius: 10px; margin-bottom: 12px;
-  }
-  .dict-controls {
-    display: flex; gap: 6px; margin-bottom: 12px;
-  }
   .dict-btn {
     flex: 1; background: var(--card2); border: 1px solid var(--border);
     color: var(--text); border-radius: 11px; padding: 10px 6px;
@@ -336,16 +351,13 @@
   .dict-emoji { font-size: 28px; flex-shrink: 0; width: 36px; text-align: center; }
   .dict-info { flex: 1; min-width: 0; }
   .dict-hebrew {
+    font-family: var(--hebrew);
     font-size: 20px; font-weight: 700; color: var(--text);
     direction: rtl; text-align: right; line-height: 1.15;
   }
-  .dict-translit {
-    font-size: 14px; color: var(--accent); font-weight: 700;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
-  }
   .dict-speak { font-size: 11px; opacity: .5; }
-  .dict-translit:active .dict-speak { opacity: 1; }
-  .dict-en { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  button.dict-speak { background: none; border: none; padding: 0 2px; cursor: pointer; line-height: 1; }
+  button.dict-speak:active { opacity: 1; }
 
   .dict-rate { text-align: center; flex-shrink: 0; min-width: 46px; }
   .dict-rate-num { font-size: 15px; font-weight: 800; line-height: 1; }
@@ -427,8 +439,7 @@
   .key-btn {
     height: 42px; border: 1px solid var(--border); border-radius: 10px;
     background: var(--input-bg); color: var(--text);
-    font-family: "Frank Ruhl Libre", "David Libre", "Noto Serif Hebrew",
-                 "Times New Roman", "DejaVu Sans", serif;
+    font-family: var(--hebrew);
     font-size: 22px; font-weight: 600; line-height: 1; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     transition: transform .12s, background .15s, border-color .15s;
@@ -481,8 +492,89 @@
     padding-top: 8px;
     padding-bottom: 10px;
   }
-  .review-actions { display: flex; flex-direction: column; gap: 8px; width: 100%; }
   .rev-mode-bar, .rev-script-bar {
     display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
   }
   .rev-mode-bar .pos-chip, .rev-script-bar .pos-chip { flex: 1 1 auto; }
+
+  
+  .filters { margin-bottom: 10px; }
+  .filter-row {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px;
+    margin-bottom: 4px; scrollbar-width: none;
+  }
+  .filter-row::-webkit-scrollbar { display: none; }
+  .filter-row .pos-chip { flex: 0 0 auto; }
+  .filter-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 6px; }
+  .filter-info { flex: 1; min-width: 0; font-size: 11px; font-weight: 700; color: var(--accent2); }
+  .filter-actions .dict-btn { flex: 0 0 auto; padding: 8px 10px; min-height: 36px; font-size: 11px; }
+  .lv-chip .dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--lv); margin-right: 5px; vertical-align: middle;
+  }
+  .lv-1 { --lv: var(--lv1); }
+  .lv-2 { --lv: var(--lv2); }
+  .lv-3 { --lv: var(--lv3); }
+  .lv-4 { --lv: var(--lv4); }
+  .lv-5 { --lv: var(--lv5); }
+  .lv-chip.active { border-color: var(--lv); color: var(--lv); background: var(--card); }
+
+  .word-search-wrap { display: flex; gap: 6px; margin-bottom: 10px; }
+  .word-search {
+    flex: 1; min-width: 0; padding: 11px 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--input-bg); color: var(--text);
+    font-size: 14px; outline: none; font-family: inherit;
+  }
+  .word-search:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(45,125,140,.15); }
+  .word-sort { flex: 0 0 auto; min-width: 52px; }
+
+  .dict-meaning { font-size: 13px; color: var(--text); margin-top: 1px; }
+  .dict-meta { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .dict-level { width: 9px; height: 9px; border-radius: 3px; background: var(--lv); flex-shrink: 0; }
+  .dict-badge {
+    font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 999px;
+    color: var(--accent2); background: rgba(45, 125, 140, .1); letter-spacing: .3px;
+  }
+  .dict-badge.new { color: var(--olive); background: rgba(107, 142, 78, .12); }
+
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .7px;
+    color: var(--muted); font-weight: 800; margin: 4px 0 10px;
+  }
+  .map {
+    display: flex; flex-direction: column; gap: 5px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px 10px; margin-bottom: 12px;
+  }
+  .map-row { display: grid; grid-template-columns: 42px repeat(5, 1fr) 66px; gap: 5px; align-items: center; }
+  .map-head { font-size: 10px; color: var(--muted); font-weight: 800; text-align: center; }
+  .map-head .map-pos { text-align: left; }
+  .map-pos {
+    font-size: 10px; font-weight: 800; color: var(--text);
+    background: none; border: none; padding: 0; text-align: left; cursor: pointer;
+  }
+  .map-cell {
+    position: relative; height: 24px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--card2);
+    overflow: hidden; padding: 0; cursor: pointer;
+    -webkit-appearance: none; appearance: none;
+  }
+  .map-cell .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--muted); opacity: .55; }
+  .map-cell.ok .fill { background: var(--olive); }
+  .map-cell.mid .fill { background: var(--acc-mid); }
+  .map-cell.bad .fill { background: var(--danger); }
+  .map-cell:active { transform: scale(.96); }
+  .map-foot { border-top: 1px solid var(--border); padding-top: 6px; margin-top: 2px; }
+  .map-count { font-size: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; text-align: right; }
+
+  .progress-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .stat-num { font-size: 17px; font-weight: 800; color: var(--accent); line-height: 1.2; }
+  .stat-label { font-size: 9px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+
+  .chart-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 12px; margin-bottom: 10px; }
+  .chart-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+  .chart svg { display: block; width: 100%; height: 64px; overflow: visible; }
+  .chart-empty { font-size: 12px; color: var(--faint); text-align: center; padding: 20px 0; }
+  .chart-legend { display: flex; gap: 10px; font-size: 9px; color: var(--faint); font-weight: 700; margin-top: 6px; }
+  .chart-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 3px; vertical-align: middle; }

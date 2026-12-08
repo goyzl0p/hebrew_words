@@ -6,12 +6,10 @@
 <meta name="theme-color" content="#f5ede0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Иврит 100 слов</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+Hebrew&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gveret+Levin&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playpen+Sans+Hebrew&display=swap">
+<title>Иврит · слова</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c8654d'/%3E%3Ctext x='32' y='47' font-size='42' text-anchor='middle' fill='%23fff' font-family='serif'%3E%D7%90%3C/text%3E%3C/svg%3E">
+<link rel="preload" href="fonts/NotoSerifHebrew-hebrew.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/GveretLevin-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 (function(){var t=null;try{t=localStorage.getItem('hebrew_theme_v1');}catch(e){}if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);})();
 </script>
@@ -20,14 +18,14 @@
 <body>
 
 <header>
-  <div class="title" id="app-title" data-i18n="appTitle">Иврит · 100 слов</div>
+  <div class="title" id="app-title">Иврит · слова</div>
   <div class="tabs">
     <div class="tab active" id="tab-learn" data-i18n="tabLearn">Обучение</div>
     <div class="tab" id="tab-review"><span data-i18n="tabReview">Проверка</span> (<span id="review-count">0</span>)</div>
   </div>
   <div class="progress-wrap">
     <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
-    <div class="progress-text" id="progress-text">0 / 100</div>
+    <div class="progress-text" id="progress-text">0 / 0</div>
     <div class="header-tools">
       <button class="tool-btn" id="btn-theme" type="button" title="Тёмная тема" aria-label="Тёмная тема">🌙</button>
       <button class="tool-btn" id="btn-keyboard" type="button" title="Клавиатура" aria-label="Клавиатура">⌨️</button>
@@ -41,7 +39,7 @@
 </header>
 
 <main id="screen-learn" class="active">
-  <div class="pos-filter" id="pos-filter-learn"></div>
+  <div class="filters" id="filters-learn"></div>
   <div class="card" id="learn-card">
     <div class="emoji" id="learn-emoji"></div>
     <div class="en-label" id="learn-en"></div>
@@ -64,12 +62,12 @@
 <main id="screen-review">
   <div class="subtabs">
     <div class="subtab active" id="subtab-train" data-i18n="subtabTrain">Тренировка</div>
-    <div class="subtab" id="subtab-dict"><span data-i18n="dictionary">Словарь</span> (<span id="dict-count">0</span>)</div>
+    <div class="subtab" id="subtab-words" data-i18n="subtabWords">Слова</div>
+    <div class="subtab" id="subtab-progress" data-i18n="subtabProgress">Прогресс</div>
   </div>
 
-  
   <div id="review-train">
-    <div class="pos-filter" id="pos-filter-train"></div>
+    <div class="filters" id="filters-train"></div>
     <div class="rev-mode-bar" id="rev-mode-bar">
       <button class="pos-chip active" id="btn-dir-normal" type="button" data-i18n="dirNormal">Перевод → Иврит</button>
       <button class="pos-chip" id="btn-dir-reverse" type="button" data-i18n="dirReverse">Иврит → Перевод</button>
@@ -99,21 +97,33 @@
     </div>
   </div>
 
-  
-  <div id="review-dict" style="display:none; flex-direction:column;">
-    <div class="pos-filter" id="pos-filter-dict"></div>
-    <div class="dict-selected-info" id="dict-selected-info"></div>
-    <div class="dict-controls">
-      <button class="dict-btn" id="btn-select-all" data-i18n="selectAll">✓ Выбрать все</button>
-      <button class="dict-btn" id="btn-select-none" data-i18n="clearAll">✕ Снять все</button>
-      <button class="dict-btn" id="btn-sort">↕️ По порядку</button>
+  <div id="review-words" style="display:none; flex-direction:column;">
+    <div class="filters" id="filters-words"></div>
+    <div class="word-search-wrap">
+      <input class="word-search" id="word-search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Поиск">
+      <button class="dict-btn word-sort" id="btn-sort" type="button">↕️</button>
     </div>
-    <div class="dict-list" id="dict-list"></div>
-    <div id="dict-empty" class="empty" style="display:none;">
-      <div class="empty-icon">📖</div>
-      <div class="empty-title" data-i18n="emptyDictTitle">Словарь пуст</div>
-      <div class="empty-text" data-i18n="emptyDictText">Выучите слова в разделе «Обучение» — и они появятся здесь с статистикой ответов.</div>
-      <button class="btn-primary" id="btn-dict-reset-filter" data-i18n="resetFilter" style="display:none; max-width:260px;">Сбросить фильтр</button>
+    <div class="dict-list" id="word-list"></div>
+    <div id="words-empty" class="empty" style="display:none;">
+      <div class="empty-icon">🔍</div>
+      <div class="empty-title" data-i18n="emptyWordsTitle">Ничего не найдено</div>
+      <div class="empty-text" data-i18n="emptyWordsText">Измени фильтр или поисковый запрос.</div>
+      <button class="btn-primary" id="btn-words-reset-filter" data-i18n="resetFilter" style="display:none; max-width:260px;">Сбросить фильтр</button>
+    </div>
+  </div>
+
+  <div id="review-progress" style="display:none; flex-direction:column;">
+    <div class="section-title" data-i18n="progressMapTitle">Карта по категориям</div>
+    <div class="map" id="progress-map"></div>
+    <div class="progress-stats" id="progress-stats"></div>
+    <div class="section-title" data-i18n="progressHistoryTitle">История</div>
+    <div class="chart-card">
+      <div class="chart-head"><span data-i18n="chartNew">Новые слова по дням</span><span id="chart-new-total"></span></div>
+      <div class="chart" id="chart-new"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-head"><span data-i18n="chartAccuracy">Точность по дням</span><span id="chart-acc-total"></span></div>
+      <div class="chart" id="chart-acc"></div>
     </div>
   </div>
 </main>
@@ -135,8 +145,8 @@
   <div class="modal-card">
     <div class="modal-emoji" id="modal-emoji">🎉</div>
     <div class="modal-title" id="modal-title">Отлично!</div>
-    <div class="modal-translit" id="modal-translit"></div>
     <div class="modal-hebrew" id="modal-hebrew"></div>
+    <div class="modal-meaning" id="modal-meaning"></div>
   </div>
 </div>
 
