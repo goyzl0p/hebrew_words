@@ -2,9 +2,7 @@
 
 A Hebrew word list and trainer: 10 parts of speech, 5 levels, letter-by-letter learning and a progress map.
 
-[Open the app](https://goyzl0p.github.io/hebrew_words/) · [Русская версия](README_RU.md)
-
-<img src="screenshot.png" width="320" alt="Progress map">
+[Open the app](https://goyzl0p.github.io/hebrew_words/)
 
 ## What is inside
 
