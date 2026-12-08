@@ -4,6 +4,7 @@
 Run from the repo root: python3 tools/build-data.py
 """
 import glob
+import hashlib
 import json
 import sys
 
@@ -14,6 +15,11 @@ FIELDS = {'hebrew', 'hebrewNikud', 'translit', 'translitEn', 'ru', 'en', 'pos', 
 def fail(msg):
     print('error:', msg, file=sys.stderr)
     sys.exit(1)
+
+
+def audio_name(hebrew, pos):
+    key = (hebrew + '|' + pos).encode('utf-8')
+    return hashlib.sha1(key).hexdigest()[:12] + '.mp3'
 
 
 words = []
@@ -38,9 +44,11 @@ for path in sorted(glob.glob('vocabulary/*.json')):
         if key in seen:
             fail(f'{path}: duplicate {key}')
         seen.add(key)
-        words.append({f: w[f] for f in
-                      ['hebrew', 'hebrewNikud', 'translit', 'translitEn',
-                       'ru', 'en', 'pos', 'level', 'emoji', 'topic']})
+        out = {f: w[f] for f in
+               ['hebrew', 'hebrewNikud', 'translit', 'translitEn',
+                'ru', 'en', 'pos', 'level', 'emoji', 'topic']}
+        out['audio'] = 'audio/' + audio_name(w['hebrew'], w['pos'])
+        words.append(out)
 
 words.sort(key=lambda w: (w['level'], POS_ORDER.index(w['pos']), w['hebrew']))
 

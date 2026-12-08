@@ -20,6 +20,7 @@ const LS = {
   kb: 'hebrew_v3_keyboard',
   theme: 'hebrew_theme_v1',
   emoji: 'hebrew_v3_emoji',
+  translit: 'hebrew_v3_translit',
   rev: 'hebrew_v3_reverse',
   script: 'hebrew_v3_script'
 };
@@ -44,7 +45,6 @@ function write(key, value) {
 function writeJSON(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
 }
-
 function loadSet(key) {
   const arr = readJSON(key, []);
   return new Set(Array.isArray(arr) ? arr : []);
@@ -68,8 +68,12 @@ if (levelFilter !== 'all' && LEVELS.indexOf(Number(levelFilter)) === -1) levelFi
 else if (levelFilter !== 'all') levelFilter = Number(levelFilter);
 
 let currentLang = readString(LS.lang, 'ru') === 'en' ? 'en' : 'ru';
+let themeMode = readString(LS.theme, 'system');
+if (themeMode !== 'light' && themeMode !== 'dark' && themeMode !== 'system') themeMode = 'system';
 let currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+let translitOn = readString(LS.translit, '0') === '1';
 let currentSubTab = 'train';
+let activeFilterContext = 'learn';
 let keyboardOpen = loadKeyboard();
 let showEmoji = readString(LS.emoji, '1') !== '0';
 let reverseMode = readString(LS.rev, '0') === '1';
@@ -86,6 +90,11 @@ let correctionMode = false;
 let reviewQueue = [];
 let currentReviewWord = null;
 let wordSearch = '';
+
+const dirty = { learn: true, words: true, progress: true, review: true };
+function markAllDirty() {
+  dirty.learn = dirty.words = dirty.progress = dirty.review = true;
+}
 
 function loadKeyboard() {
   const raw = readString(LS.kb, '');
@@ -112,12 +121,8 @@ const I18N = {
     reset: 'Сбросить прогресс',
     resetConfirm: 'Сбросить весь прогресс? Выученные слова, статистика и история будут удалены.',
     learnError: 'Красные клетки — ошибки. Исправь только их.',
-    trainSelected: 'Выбрано для тренировки: {n} из {m}',
     trainSelectedNew: 'Выбрано: {n}, из них новых: {k}',
     trainAll: 'Тренируем выученные: {n}',
-    selectedInfo: 'Выбрано {n} из {m}',
-    selectAll: '✓ Выбрать всё',
-    clearAll: '✕ Снять',
     noSelectedTitle: 'Нет выбранных слов',
     noSelectedText: 'Выбранные слова не подходят под текущий фильтр. Сбрось фильтр или выбери другие слова.',
     allLearned: 'Все {n} слов выучены!',
@@ -125,19 +130,15 @@ const I18N = {
     allLearnedText: 'Отличная работа! Можно повторить слова в разделе «Проверка» или сбросить прогресс.',
     greatRepeat: 'Отлично! Повтори вслух:',
     ttsUnavailable: 'Озвучка недоступна в этом браузере',
+    playSound: 'Озвучить',
     keyboardTitle: 'Клавиатура',
     keyboardHide: 'Скрыть клавиатуру',
-    themeDark: 'Тёмная тема',
-    themeLight: 'Светлая тема',
-    posAll: 'Все',
-    level: 'Уровень',
     resetFilter: 'Сбросить фильтр',
     emptyFilterTitle: 'В этой категории пока нет слов',
     emptyFilterText: 'Выучите слова этой категории или сбросьте фильтр.',
     allCategoryTitle: 'Категория выучена',
     allCategoryText: 'Все слова этой категории выучены. Смените фильтр или сбросьте его.',
     allCategoryLearned: 'Все слова этой категории выучены',
-    emojiToggle: 'Эмодзи',
     dirNormal: 'Перевод → Иврит',
     dirReverse: 'Иврит → Перевод',
     scriptPlain: 'Обычный',
@@ -160,11 +161,31 @@ const I18N = {
     noData: 'Пока нет данных',
     total: 'всего',
     newBadge: 'новое',
-    wordsFound: '{n} слов',
     modalCorrect: 'Отлично!',
     legendGood: '≥ 80%',
     legendMid: '50–79%',
-    legendBad: '< 50%'
+    legendBad: '< 50%',
+    filtersBtn: 'Фильтры',
+    filtersTitle: 'Фильтры',
+    posTitle: 'Часть речи',
+    levelTitle: 'Уровень',
+    allPos: 'Все части речи',
+    allLevels: 'Все уровни',
+    showN: 'Показать {n}',
+    settingsTitle: 'Настройки',
+    themeTitle: 'Тема',
+    themeLightShort: 'Светлая',
+    themeDarkShort: 'Тёмная',
+    themeSystem: 'Системная',
+    displayTitle: 'Отображение',
+    settingEmoji: 'Эмодзи',
+    settingTranslit: 'Транслитерация',
+    langTitle: 'Язык интерфейса',
+    close: 'Закрыть',
+    selectAll: '✓ Выбрать всё',
+    clearAll: '✕ Снять',
+    level: 'Уровень',
+    posAll: 'Все'
   },
   en: {
     appTitle: 'Hebrew · {n} words',
@@ -182,12 +203,8 @@ const I18N = {
     reset: 'Reset progress',
     resetConfirm: 'Reset all progress? Learned words, statistics and history will be deleted.',
     learnError: 'Red cells are mistakes. Fix only those.',
-    trainSelected: 'Selected for practice: {n} of {m}',
     trainSelectedNew: 'Selected: {n}, new: {k}',
     trainAll: 'Practicing learned words: {n}',
-    selectedInfo: 'Selected {n} of {m}',
-    selectAll: '✓ Select all',
-    clearAll: '✕ Clear',
     noSelectedTitle: 'No selected words',
     noSelectedText: 'The selected words do not match the current filter. Reset the filter or select other words.',
     allLearned: 'All {n} words learned!',
@@ -195,19 +212,15 @@ const I18N = {
     allLearnedText: 'Great job! Review the words in the “Review” section or reset your progress.',
     greatRepeat: 'Correct! Say it out loud:',
     ttsUnavailable: 'Speech is not available in this browser',
+    playSound: 'Play sound',
     keyboardTitle: 'Keyboard',
     keyboardHide: 'Hide keyboard',
-    themeDark: 'Dark theme',
-    themeLight: 'Light theme',
-    posAll: 'All',
-    level: 'Level',
     resetFilter: 'Reset filter',
     emptyFilterTitle: 'No words in this category yet',
     emptyFilterText: 'Learn words in this category or reset the filter.',
     allCategoryTitle: 'Category complete',
     allCategoryText: 'All words in this category are learned. Change or reset the filter.',
     allCategoryLearned: 'All words in this category are learned',
-    emojiToggle: 'Emoji',
     dirNormal: 'Translation → Hebrew',
     dirReverse: 'Hebrew → Translation',
     scriptPlain: 'Print',
@@ -230,17 +243,50 @@ const I18N = {
     noData: 'No data yet',
     total: 'total',
     newBadge: 'new',
-    wordsFound: '{n} words',
     modalCorrect: 'Correct!',
     legendGood: '≥ 80%',
     legendMid: '50–79%',
-    legendBad: '< 50%'
+    legendBad: '< 50%',
+    filtersBtn: 'Filters',
+    filtersTitle: 'Filters',
+    posTitle: 'Part of speech',
+    levelTitle: 'Level',
+    allPos: 'All parts of speech',
+    allLevels: 'All levels',
+    showN: 'Show {n}',
+    settingsTitle: 'Settings',
+    themeTitle: 'Theme',
+    themeLightShort: 'Light',
+    themeDarkShort: 'Dark',
+    themeSystem: 'System',
+    displayTitle: 'Display',
+    settingEmoji: 'Emoji',
+    settingTranslit: 'Transliteration',
+    langTitle: 'Interface language',
+    close: 'Close',
+    selectAll: '✓ Select all',
+    clearAll: '✕ Clear',
+    level: 'Level',
+    posAll: 'All'
   }
 };
 
-const POS_LABEL = {
-  ru: { noun: 'сущ', verb: 'глаг', adj: 'прил', adv: 'нар', num: 'чис', pron: 'мест', part: 'част', prep: 'предл', interj: 'межд', conj: 'союз' },
-  en: { noun: 'noun', verb: 'verb', adj: 'adj', adv: 'adv', num: 'num', pron: 'pron', part: 'part', prep: 'prep', interj: 'interj', conj: 'conj' }
+const POS_FULL = {
+  ru: {
+    noun: 'Существительные', verb: 'Глаголы', adj: 'Прилагательные',
+    adv: 'Наречия', num: 'Числительные', pron: 'Местоимения',
+    part: 'Частицы', prep: 'Предлоги', interj: 'Междометия', conj: 'Союзы'
+  },
+  en: {
+    noun: 'Nouns', verb: 'Verbs', adj: 'Adjectives',
+    adv: 'Adverbs', num: 'Numerals', pron: 'Pronouns',
+    part: 'Particles', prep: 'Prepositions', interj: 'Interjections', conj: 'Conjunctions'
+  }
+};
+
+const LEVEL_NAME = {
+  ru: { 1: 'База', 2: 'Простое', 3: 'Среднее', 4: 'Сложное', 5: 'Редкое' },
+  en: { 1: 'Basics', 2: 'Simple', 3: 'Medium', 4: 'Hard', 5: 'Rare' }
 };
 
 function t(key, vars) {
@@ -254,11 +300,25 @@ function t(key, vars) {
   }
   return out;
 }
-function posLabel(pos) {
-  return (POS_LABEL[currentLang] || POS_LABEL.ru)[pos] || pos;
+function posFull(pos) {
+  return (POS_FULL[currentLang] || POS_FULL.ru)[pos] || pos;
+}
+function levelName(level) {
+  return (LEVEL_NAME[currentLang] || LEVEL_NAME.ru)[level] || String(level);
 }
 function meaningFor(word) {
   return currentLang === 'ru' ? word.ru : word.en;
+}
+function translitFor(word) {
+  return currentLang === 'ru' ? word.translit : word.translitEn;
+}
+function wordsLabel(n) {
+  if (currentLang === 'en') return n + (n === 1 ? ' word' : ' words');
+  const m10 = n % 10, m100 = n % 100;
+  let w = 'слов';
+  if (m10 === 1 && m100 !== 11) w = 'слово';
+  else if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) w = 'слова';
+  return n + ' ' + w;
 }
 
 
@@ -274,6 +334,8 @@ function recordResult(key, correct) {
   else stats[key].w++;
   writeJSON(LS.stats, stats);
   bumpHistory(correct ? 'c' : 'w');
+  dirty.words = true;
+  dirty.progress = true;
 }
 function rateColor(rate) {
   if (rate === null || rate === undefined) return 'var(--muted)';
@@ -354,6 +416,13 @@ function trainPool() {
 function hasActiveFilter() {
   return posFilter !== 'all' || levelFilter !== 'all';
 }
+function countWith(filters) {
+  return VOCABULARY.filter(function (w) {
+    if (filters.pos !== undefined && filters.pos !== 'all' && w.pos !== filters.pos) return false;
+    if (filters.level !== undefined && filters.level !== 'all' && w.level !== filters.level) return false;
+    return true;
+  }).length;
+}
 
 
 let voices = [];
@@ -362,6 +431,7 @@ let ruVoice = null;
 let enVoice = null;
 let anyVoice = null;
 let pendingSpeak = null;
+let currentAudio = null;
 
 function findVoice(langRe, nameRe) {
   return voices.find(function (v) { return langRe.test(v.lang || ''); }) ||
@@ -419,7 +489,7 @@ function speakText(text, lang, voice, rate) {
   } catch (e) { return false; }
 }
 
-function speakWord(word, slow, isRetry) {
+function speakWithVoice(word, slow, isRetry) {
   if (!word) return;
   if (!('speechSynthesis' in window)) {
     showToast(t('ttsUnavailable'));
@@ -432,7 +502,7 @@ function speakWord(word, slow, isRetry) {
     setTimeout(function () {
       const p = pendingSpeak;
       pendingSpeak = null;
-      if (p) speakWord(p.word, p.slow, true);
+      if (p) speakWithVoice(p.word, p.slow, true);
     }, 350);
     return;
   }
@@ -462,6 +532,34 @@ function speakWord(word, slow, isRetry) {
   speakText(text, lang, voice, rate);
 }
 
+function stopAudio() {
+  if (currentAudio) {
+    try { currentAudio.pause(); currentAudio.currentTime = 0; } catch (e) {}
+    currentAudio = null;
+  }
+  if ('speechSynthesis' in window) {
+    try { speechSynthesis.cancel(); } catch (e) {}
+  }
+}
+
+function playWord(word, slow) {
+  if (!word) return;
+  stopAudio();
+  if (word.audio) {
+    try {
+      const audio = new Audio(word.audio);
+      audio.playbackRate = slow ? 0.75 : 1;
+      currentAudio = audio;
+      const started = audio.play();
+      if (started && started.catch) {
+        started.catch(function () { speakWithVoice(word, slow); });
+      }
+      return;
+    } catch (e) {}
+  }
+  speakWithVoice(word, slow);
+}
+
 
 function updateProgress() {
   const total = VOCABULARY.length;
@@ -480,13 +578,310 @@ function setI18nText(el, key) {
   el.textContent = t(key);
 }
 
+
+function openSheet(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add('show');
+  el.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('sheet-open');
+}
+function closeSheet(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('show');
+  el.setAttribute('aria-hidden', 'true');
+  if (!document.querySelector('.sheet.show')) document.body.classList.remove('sheet-open');
+}
+function closeAllSheets() {
+  document.querySelectorAll('.sheet.show').forEach(function (el) {
+    el.classList.remove('show');
+    el.setAttribute('aria-hidden', 'true');
+  });
+  document.body.classList.remove('sheet-open');
+}
+
+function applyTheme(mode, persist) {
+  themeMode = (mode === 'light' || mode === 'dark') ? mode : 'system';
+  const resolved = themeMode === 'system'
+    ? ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light')
+    : themeMode;
+  currentTheme = resolved;
+  document.documentElement.setAttribute('data-theme', resolved);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#16120f' : '#f5ede0');
+  if (persist) write(LS.theme, themeMode);
+  updateThemeSeg();
+}
+function updateThemeSeg() {
+  document.querySelectorAll('#theme-seg [data-theme-mode]').forEach(function (b) {
+    b.classList.toggle('active', b.dataset.themeMode === themeMode);
+  });
+}
+function updateLangSeg() {
+  document.querySelectorAll('#lang-seg [data-lang]').forEach(function (b) {
+    b.classList.toggle('active', b.dataset.lang === currentLang);
+  });
+}
+function applyEmojiSetting() {
+  document.documentElement.classList.toggle('hide-emoji', !showEmoji);
+  const cb = document.getElementById('set-emoji');
+  if (cb) cb.checked = showEmoji;
+}
+function setEmoji(on) {
+  showEmoji = !!on;
+  write(LS.emoji, showEmoji ? '1' : '0');
+  applyEmojiSetting();
+}
+function setTranslit(on) {
+  translitOn = !!on;
+  write(LS.translit, translitOn ? '1' : '0');
+  updateLearnTranslit();
+  dirty.words = true;
+  if (document.getElementById('screen-review').classList.contains('active') && currentSubTab === 'words') {
+    renderWords();
+  }
+}
+function updateLearnTranslit() {
+  const el = document.getElementById('learn-translit');
+  if (!el) return;
+  if (translitOn && currentLearnWord) {
+    el.textContent = translitFor(currentLearnWord);
+    el.style.display = '';
+  } else {
+    el.textContent = '';
+    el.style.display = 'none';
+  }
+}
+function syncSettings() {
+  const emoji = document.getElementById('set-emoji');
+  if (emoji) emoji.checked = showEmoji;
+  const translit = document.getElementById('set-translit');
+  if (translit) translit.checked = translitOn;
+  updateThemeSeg();
+  updateLangSeg();
+}
+
+document.getElementById('btn-settings').addEventListener('click', function () {
+  syncSettings();
+  openSheet('settings-sheet');
+});
+document.getElementById('settings-close').addEventListener('click', function () { closeSheet('settings-sheet'); });
+document.getElementById('filters-close').addEventListener('click', function () { closeSheet('filters-sheet'); });
+['filters-sheet', 'settings-sheet'].forEach(function (id) {
+  document.getElementById(id).addEventListener('click', function (e) {
+    if (e.target === this) closeSheet(id);
+  });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeAllSheets();
+});
+
+document.getElementById('set-emoji').addEventListener('change', function (e) { setEmoji(e.target.checked); });
+document.getElementById('set-translit').addEventListener('change', function (e) { setTranslit(e.target.checked); });
+document.querySelectorAll('#theme-seg [data-theme-mode]').forEach(function (b) {
+  b.addEventListener('click', function () { applyTheme(b.dataset.themeMode, true); });
+});
+document.querySelectorAll('#lang-seg [data-lang]').forEach(function (b) {
+  b.addEventListener('click', function () { setLang(b.dataset.lang); });
+});
+
+if (window.matchMedia) {
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const onChange = function () { if (themeMode === 'system') applyTheme('system', false); };
+  if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
+  else if (typeof mq.addListener === 'function') mq.addListener(onChange);
+}
+
+
+function renderFilterBars() {
+  ['learn', 'train', 'words'].forEach(function (ctx) {
+    const el = document.getElementById('filter-bar-' + ctx);
+    if (!el) return;
+    el.innerHTML = '';
+    const pool = filteredWords();
+    const info = document.createElement('div');
+    info.className = 'filter-bar-info';
+    const posText = posFilter === 'all' ? t('posAll') : posFull(posFilter);
+    const lvText = levelFilter === 'all' ? t('allLevels') : levelName(levelFilter);
+    info.textContent = posText + ' · ' + lvText;
+    const count = document.createElement('span');
+    count.className = 'filter-bar-count';
+    count.textContent = wordsLabel(pool.length);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'filter-bar-btn';
+    btn.textContent = t('filtersBtn');
+    btn.addEventListener('click', function () { openFilters(ctx); });
+    el.appendChild(info);
+    el.appendChild(count);
+    el.appendChild(btn);
+  });
+}
+
+function openFilters(ctx) {
+  activeFilterContext = ctx;
+  renderFilterSheet();
+  openSheet('filters-sheet');
+}
+
+function renderFilterSheet() {
+  const grid = document.getElementById('filter-pos-grid');
+  const levels = document.getElementById('filter-level-list');
+  const actions = document.getElementById('filter-actions');
+  const apply = document.getElementById('filter-apply');
+  if (!grid || !levels || !actions || !apply) return;
+  grid.innerHTML = '';
+  levels.innerHTML = '';
+  actions.innerHTML = '';
+
+  function posOption(value, label, count) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pos-option' + (posFilter === value ? ' active' : '');
+    const name = document.createElement('span');
+    name.textContent = label;
+    const n = document.createElement('span');
+    n.className = 'n';
+    n.textContent = String(count);
+    b.appendChild(name);
+    b.appendChild(n);
+    b.addEventListener('click', function () { setPosFilter(value); });
+    grid.appendChild(b);
+  }
+  posOption('all', t('allPos'), countWith({ level: levelFilter }));
+  POS_ORDER.forEach(function (pos) {
+    posOption(pos, posFull(pos), countWith({ pos: pos, level: levelFilter }));
+  });
+
+  function levelOption(value, label, count) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    if (value === 'all') b.className = 'level-option all' + (levelFilter === 'all' ? ' active' : '');
+    else b.className = 'level-option lv-' + value + (levelFilter === value ? ' active' : '');
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    const name = document.createElement('span');
+    name.textContent = label;
+    const n = document.createElement('span');
+    n.className = 'n';
+    n.textContent = String(count);
+    if (value === 'all') dot.style.background = 'var(--muted)';
+    b.appendChild(dot);
+    b.appendChild(name);
+    b.appendChild(n);
+    b.addEventListener('click', function () { setLevelFilter(value); });
+    levels.appendChild(b);
+  }
+  levelOption('all', t('allLevels'), countWith({ pos: posFilter }));
+  LEVELS.forEach(function (lv) {
+    levelOption(lv, levelName(lv), countWith({ pos: posFilter, level: lv }));
+  });
+
+  if (activeFilterContext !== 'learn') {
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'dict-btn';
+    all.textContent = t('selectAll');
+    all.addEventListener('click', selectAllFiltered);
+    actions.appendChild(all);
+    const none = document.createElement('button');
+    none.type = 'button';
+    none.className = 'dict-btn';
+    none.textContent = t('clearAll');
+    none.addEventListener('click', clearFilteredSelection);
+    actions.appendChild(none);
+  }
+  if (hasActiveFilter()) {
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'dict-btn';
+    reset.textContent = t('resetFilter');
+    reset.addEventListener('click', resetFilters);
+    actions.appendChild(reset);
+  }
+
+  apply.textContent = t('showN', { n: wordsLabel(filteredWords().length) });
+  apply.onclick = function () { closeSheet('filters-sheet'); };
+}
+
+function setPosFilter(value) {
+  posFilter = value;
+  write(LS.pos, posFilter);
+  reviewQueue = [];
+  markAllDirty();
+  afterFilterChange();
+}
+function setLevelFilter(value) {
+  levelFilter = value;
+  write(LS.level, String(levelFilter));
+  reviewQueue = [];
+  markAllDirty();
+  afterFilterChange();
+}
+function resetFilters() {
+  posFilter = 'all';
+  levelFilter = 'all';
+  write(LS.pos, posFilter);
+  write(LS.level, String(levelFilter));
+  reviewQueue = [];
+  markAllDirty();
+  afterFilterChange();
+}
+function afterFilterChange() {
+  renderFilterBars();
+  renderFilterSheet();
+  if (document.getElementById('screen-learn').classList.contains('active')) renderLearnCard();
+  else if (currentSubTab === 'train') renderReview();
+  else if (currentSubTab === 'words') renderWords();
+}
+
+function applyFilter(pos, level) {
+  posFilter = pos;
+  levelFilter = level;
+  write(LS.pos, posFilter);
+  write(LS.level, String(levelFilter));
+  reviewQueue = [];
+  markAllDirty();
+  renderFilterBars();
+  switchTab('learn');
+}
+
+function selectAllFiltered() {
+  filteredWords().forEach(function (w) { selected.add(w.key); });
+  saveSet(LS.selected, selected);
+  reviewQueue = [];
+  dirty.review = true;
+  dirty.words = true;
+  if (document.getElementById('screen-review').classList.contains('active')) {
+    if (currentSubTab === 'words') renderWords();
+    else if (currentSubTab === 'train') renderReview();
+  }
+}
+function clearFilteredSelection() {
+  filteredWords().forEach(function (w) { selected.delete(w.key); });
+  saveSet(LS.selected, selected);
+  reviewQueue = [];
+  dirty.review = true;
+  dirty.words = true;
+  if (document.getElementById('screen-review').classList.contains('active')) {
+    if (currentSubTab === 'words') renderWords();
+    else if (currentSubTab === 'train') renderReview();
+  }
+}
+
+document.getElementById('btn-learn-reset-filter').addEventListener('click', resetFilters);
+document.getElementById('btn-train-reset-filter').addEventListener('click', resetFilters);
+document.getElementById('btn-words-reset-filter').addEventListener('click', resetFilters);
+
+
 function switchTab(name) {
   document.querySelectorAll('.tab').forEach(function (tEl) { tEl.classList.remove('active'); });
   document.querySelectorAll('main').forEach(function (m) { m.classList.remove('active'); });
   if (name === 'learn') {
     document.getElementById('tab-learn').classList.add('active');
     document.getElementById('screen-learn').classList.add('active');
-    renderLearnCard();
+    if (dirty.learn || !currentLearnWord) renderLearnCard();
   } else {
     document.getElementById('tab-review').classList.add('active');
     document.getElementById('screen-review').classList.add('active');
@@ -503,9 +898,9 @@ function switchSubTab(name) {
   document.getElementById('review-train').style.display = name === 'train' ? '' : 'none';
   document.getElementById('review-words').style.display = name === 'words' ? 'flex' : 'none';
   document.getElementById('review-progress').style.display = name === 'progress' ? 'flex' : 'none';
-  if (name === 'train') renderReview();
-  else if (name === 'words') renderWords();
-  else renderProgress();
+  if (name === 'train' && (dirty.review || !currentReviewWord)) renderReview();
+  else if (name === 'words' && dirty.words) renderWords();
+  else if (name === 'progress' && dirty.progress) renderProgress();
   syncKeyboard();
 }
 
@@ -514,135 +909,6 @@ document.getElementById('tab-review').addEventListener('click', function () { sw
 document.getElementById('subtab-train').addEventListener('click', function () { switchSubTab('train'); });
 document.getElementById('subtab-words').addEventListener('click', function () { switchSubTab('words'); });
 document.getElementById('subtab-progress').addEventListener('click', function () { switchSubTab('progress'); });
-
-
-function makeChip(label, active, onClick, extraClass) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'pos-chip' + (extraClass ? ' ' + extraClass : '') + (active ? ' active' : '');
-  b.textContent = label;
-  b.addEventListener('click', onClick);
-  return b;
-}
-
-function countWith(filters) {
-  return VOCABULARY.filter(function (w) {
-    if (filters.pos !== undefined && filters.pos !== 'all' && w.pos !== filters.pos) return false;
-    if (filters.level !== undefined && filters.level !== 'all' && w.level !== filters.level) return false;
-    return true;
-  }).length;
-}
-
-function renderFilters() {
-  ['filters-learn', 'filters-train', 'filters-words'].forEach(function (id) {
-    const box = document.getElementById(id);
-    if (!box) return;
-    box.innerHTML = '';
-
-    const posRow = document.createElement('div');
-    posRow.className = 'filter-row';
-    posRow.appendChild(makeChip(t('posAll') + ' ' + countWith({ level: levelFilter }), posFilter === 'all', function () { setPosFilter('all'); }));
-    POS_ORDER.forEach(function (pos) {
-      posRow.appendChild(makeChip(posLabel(pos) + ' ' + countWith({ pos: pos, level: levelFilter }), posFilter === pos, function () { setPosFilter(pos); }));
-    });
-    box.appendChild(posRow);
-
-    const levelRow = document.createElement('div');
-    levelRow.className = 'filter-row';
-    levelRow.appendChild(makeChip(t('posAll') + ' ' + countWith({ pos: posFilter }), levelFilter === 'all', function () { setLevelFilter('all'); }));
-    LEVELS.forEach(function (lv) {
-      const b = makeChip(String(countWith({ pos: posFilter, level: lv })), levelFilter === lv, function () { setLevelFilter(lv); }, 'lv-chip lv-' + lv);
-      const dot = document.createElement('span');
-      dot.className = 'dot';
-      b.textContent = '';
-      b.appendChild(dot);
-      b.appendChild(document.createTextNode(String(countWith({ pos: posFilter, level: lv }))));
-      b.title = t('level') + ' ' + lv;
-      levelRow.appendChild(b);
-    });
-    box.appendChild(levelRow);
-
-    const actions = document.createElement('div');
-    actions.className = 'filter-actions';
-    if (id !== 'filters-learn') {
-      const info = document.createElement('div');
-      info.className = 'filter-info';
-      const pool = filteredWords();
-      const sel = pool.filter(function (w) { return selected.has(w.key); }).length;
-      info.textContent = t('selectedInfo', { n: sel, m: pool.length });
-      actions.appendChild(info);
-      const all = document.createElement('button');
-      all.type = 'button';
-      all.className = 'dict-btn';
-      all.textContent = t('selectAll');
-      all.addEventListener('click', selectAllFiltered);
-      actions.appendChild(all);
-      const none = document.createElement('button');
-      none.type = 'button';
-      none.className = 'dict-btn';
-      none.textContent = t('clearAll');
-      none.addEventListener('click', clearFilteredSelection);
-      actions.appendChild(none);
-    }
-    if (hasActiveFilter()) {
-      const reset = document.createElement('button');
-      reset.type = 'button';
-      reset.className = 'dict-btn';
-      reset.textContent = t('resetFilter');
-      reset.addEventListener('click', resetFilters);
-      actions.appendChild(reset);
-    }
-    if (actions.childNodes.length) box.appendChild(actions);
-  });
-}
-
-function setPosFilter(value) {
-  posFilter = value;
-  write(LS.pos, posFilter);
-  reviewQueue = [];
-  afterFilterChange();
-}
-function setLevelFilter(value) {
-  levelFilter = value;
-  write(LS.level, String(levelFilter));
-  reviewQueue = [];
-  afterFilterChange();
-}
-function resetFilters() {
-  posFilter = 'all';
-  levelFilter = 'all';
-  write(LS.pos, posFilter);
-  write(LS.level, String(levelFilter));
-  reviewQueue = [];
-  afterFilterChange();
-}
-function afterFilterChange() {
-  renderFilters();
-  if (document.getElementById('screen-learn').classList.contains('active')) renderLearnCard();
-  else if (currentSubTab === 'train') renderReview();
-  else if (currentSubTab === 'words') renderWords();
-}
-
-function selectAllFiltered() {
-  filteredWords().forEach(function (w) { selected.add(w.key); });
-  saveSet(LS.selected, selected);
-  reviewQueue = [];
-  renderFilters();
-  if (currentSubTab === 'words') renderWords();
-  else if (currentSubTab === 'train') renderReview();
-}
-function clearFilteredSelection() {
-  filteredWords().forEach(function (w) { selected.delete(w.key); });
-  saveSet(LS.selected, selected);
-  reviewQueue = [];
-  renderFilters();
-  if (currentSubTab === 'words') renderWords();
-  else if (currentSubTab === 'train') renderReview();
-}
-
-document.getElementById('btn-learn-reset-filter').addEventListener('click', resetFilters);
-document.getElementById('btn-train-reset-filter').addEventListener('click', resetFilters);
-document.getElementById('btn-words-reset-filter').addEventListener('click', resetFilters);
 
 
 function renderLearnCard() {
@@ -655,13 +921,16 @@ function renderLearnCard() {
   const card = document.getElementById('learn-card');
   const empty = document.getElementById('learn-empty');
   const hint = document.getElementById('learn-hint');
+  dirty.learn = false;
 
   if (!next) {
     currentLearnWord = null;
     correctionMode = false;
     card.style.display = 'none';
+    card.classList.remove('enter');
     empty.style.display = 'flex';
     hint.textContent = '';
+    updateLearnTranslit();
     const title = empty.querySelector('.empty-title');
     const text = empty.querySelector('.empty-text');
     const reset = document.getElementById('btn-learn-reset-filter');
@@ -688,7 +957,13 @@ function renderLearnCard() {
   card.classList.remove('correct', 'wrong');
   document.getElementById('learn-emoji').textContent = currentLearnWord.emoji;
   document.getElementById('learn-en').textContent = meaningFor(currentLearnWord);
+  updateLearnTranslit();
   hint.textContent = '';
+
+  card.classList.remove('enter');
+  void card.offsetWidth;
+  card.classList.add('enter');
+  setTimeout(function () { card.classList.remove('enter'); }, 350);
 
   buildCells(currentLearnWord.hebrew);
   updateProgress();
@@ -801,6 +1076,9 @@ function checkLearnAnswer() {
     saveSet(LS.learned, learned);
     bumpHistory('n');
     correctionMode = false;
+    dirty.words = true;
+    dirty.progress = true;
+    dirty.review = true;
     updateProgress();
     setTimeout(function () {
       if (learned.size >= VOCABULARY.length) {
@@ -830,10 +1108,10 @@ function checkLearnAnswer() {
 }
 
 document.getElementById('btn-audio-1').addEventListener('click', function () {
-  if (currentLearnWord) speakWord(currentLearnWord, false);
+  if (currentLearnWord) playWord(currentLearnWord, false);
 });
 document.getElementById('btn-audio-slow').addEventListener('click', function () {
-  if (currentLearnWord) speakWord(currentLearnWord, true);
+  if (currentLearnWord) playWord(currentLearnWord, true);
 });
 
 
@@ -863,6 +1141,7 @@ function setReverseMode(on) {
   reverseMode = !!on;
   write(LS.rev, reverseMode ? '1' : '0');
   reviewQueue = [];
+  dirty.review = true;
   updateReverseUI();
   syncKeyboard();
   renderReview();
@@ -885,6 +1164,7 @@ function showReviewEmpty(titleKey, textKey, showReset) {
 
 function renderReview() {
   updateProgress();
+  dirty.review = false;
   if (learned.size === 0 && selected.size === 0) {
     showReviewEmpty('emptyReviewTitle', 'emptyReviewText', false);
     return;
@@ -997,6 +1277,10 @@ function acceptedAnswers(word) {
   return out;
 }
 
+function answerWithTranslit(word) {
+  return translitOn ? word.hebrew + ' · ' + translitFor(word) : word.hebrew;
+}
+
 function checkReviewAnswer() {
   if (!currentReviewWord || reviewLocked) return;
   const input = document.getElementById('review-input');
@@ -1009,7 +1293,7 @@ function checkReviewAnswer() {
     if (acceptedAnswers(currentReviewWord).indexOf(norm) !== -1) {
       reviewLocked = true;
       recordResult(currentReviewWord.key, true);
-      speakWord(currentReviewWord, false);
+      playWord(currentReviewWord, false);
       card.classList.add('correct');
       if (navigator.vibrate) try { navigator.vibrate(50); } catch (e) {}
       showModal('🎉', t('modalCorrect'), currentReviewWord.hebrew, meaningFor(currentReviewWord));
@@ -1038,7 +1322,7 @@ function checkReviewAnswer() {
   if (normalized === currentReviewWord.hebrew) {
     reviewLocked = true;
     recordResult(currentReviewWord.key, true);
-    speakWord(currentReviewWord, false);
+    playWord(currentReviewWord, false);
     card.classList.add('correct');
     if (navigator.vibrate) try { navigator.vibrate(50); } catch (e) {}
     showModal('🎉', t('greatRepeat'), currentReviewWord.hebrew, meaningFor(currentReviewWord));
@@ -1048,7 +1332,7 @@ function checkReviewAnswer() {
     input.classList.add('shake');
     card.classList.add('wrong');
     if (navigator.vibrate) try { navigator.vibrate(40); } catch (e) {}
-    document.getElementById('review-answer').textContent = '✓ ' + currentReviewWord.hebrew;
+    document.getElementById('review-answer').textContent = '✓ ' + answerWithTranslit(currentReviewWord);
     reviewQueue.push(currentReviewWord);
     setTimeout(function () {
       input.classList.remove('shake');
@@ -1093,7 +1377,7 @@ function matchesSearch(word, query) {
 
 function renderWords() {
   updateProgress();
-  renderFilters();
+  dirty.words = false;
   const query = wordSearch.trim();
   const list = document.getElementById('word-list');
   const empty = document.getElementById('words-empty');
@@ -1121,7 +1405,9 @@ function renderWords() {
   }
   empty.style.display = 'none';
   list.style.display = 'flex';
-  words.forEach(function (word) { list.appendChild(createWordItem(word)); });
+  const frag = document.createDocumentFragment();
+  words.forEach(function (word) { frag.appendChild(createWordItem(word)); });
+  list.appendChild(frag);
 }
 
 function createWordItem(word) {
@@ -1155,16 +1441,20 @@ function createWordItem(word) {
   const meaningEl = document.createElement('div');
   meaningEl.className = 'dict-meaning';
   meaningEl.textContent = meaningFor(word);
+  infoEl.appendChild(hebrewEl);
+  infoEl.appendChild(meaningEl);
+  if (translitOn) {
+    const translitEl = document.createElement('div');
+    translitEl.className = 'dict-translit';
+    translitEl.textContent = translitFor(word);
+    infoEl.appendChild(translitEl);
+  }
   const metaEl = document.createElement('div');
   metaEl.className = 'dict-meta';
   const lv = document.createElement('span');
   lv.className = 'dict-level lv-' + word.level;
-  lv.title = 'level ' + word.level;
+  lv.title = levelName(word.level);
   metaEl.appendChild(lv);
-  const posEl = document.createElement('span');
-  posEl.className = 'dict-badge';
-  posEl.textContent = posLabel(word.pos);
-  metaEl.appendChild(posEl);
   if (!learned.has(word.key)) {
     const badge = document.createElement('span');
     badge.className = 'dict-badge new';
@@ -1175,14 +1465,12 @@ function createWordItem(word) {
   speakBtn.type = 'button';
   speakBtn.className = 'dict-speak';
   speakBtn.textContent = '🔊';
-  speakBtn.title = t('ttsUnavailable');
+  speakBtn.title = t('playSound');
   speakBtn.addEventListener('click', function (e) {
     e.stopPropagation();
-    speakWord(word, false);
+    playWord(word, false);
   });
   metaEl.appendChild(speakBtn);
-  infoEl.appendChild(hebrewEl);
-  infoEl.appendChild(meaningEl);
   infoEl.appendChild(metaEl);
 
   const rateEl = document.createElement('div');
@@ -1213,7 +1501,7 @@ function createWordItem(word) {
     saveSet(LS.selected, selected);
     item.classList.toggle('selected', cb.checked);
     reviewQueue = [];
-    renderFilters();
+    dirty.review = true;
     updateTrainInfo();
   });
 
@@ -1226,6 +1514,7 @@ function createWordItem(word) {
 
 document.getElementById('word-search').addEventListener('input', function (e) {
   wordSearch = e.target.value || '';
+  dirty.words = true;
   renderWords();
 });
 
@@ -1234,6 +1523,7 @@ function cycleSort() {
   else if (dictSort === 'worst') dictSort = 'best';
   else dictSort = 'default';
   write(LS.sort, dictSort);
+  dirty.words = true;
   renderWords();
 }
 function updateSortButton() {
@@ -1262,11 +1552,19 @@ function mapCell(pos, level) {
   return { total: words.length, learned: learnedCount, share: share, rate: rate };
 }
 
-function mapCount(text, colorVar) {
-  const el = document.createElement('span');
-  el.className = 'map-count';
-  if (colorVar) el.style.color = colorVar;
-  el.textContent = text;
+function mapLabel(name, countText, colorVar, onClick) {
+  const el = document.createElement(onClick ? 'button' : 'span');
+  if (onClick) el.type = 'button';
+  el.className = 'map-pos';
+  const nameEl = document.createElement('span');
+  nameEl.textContent = name;
+  const countEl = document.createElement('span');
+  countEl.className = 'map-count';
+  countEl.textContent = countText;
+  if (colorVar) countEl.style.color = colorVar;
+  el.appendChild(nameEl);
+  el.appendChild(countEl);
+  if (onClick) el.addEventListener('click', onClick);
   return el;
 }
 
@@ -1277,101 +1575,64 @@ function renderProgressMap() {
 
   const head = document.createElement('div');
   head.className = 'map-row map-head';
-  const emptyHead = document.createElement('span');
-  emptyHead.className = 'map-pos';
-  head.appendChild(emptyHead);
+  head.appendChild(mapLabel('', '', null, null));
   LEVELS.forEach(function (lv) {
     const s = document.createElement('span');
     s.textContent = String(lv);
     head.appendChild(s);
   });
-  const totalHead = document.createElement('span');
-  totalHead.textContent = t('total');
-  head.appendChild(totalHead);
   box.appendChild(head);
 
   POS_ORDER.forEach(function (pos) {
     const row = document.createElement('div');
     row.className = 'map-row';
-    const posBtn = document.createElement('button');
-    posBtn.type = 'button';
-    posBtn.className = 'map-pos';
-    posBtn.textContent = posLabel(pos);
-    posBtn.title = posLabel(pos);
-    posBtn.addEventListener('click', function () {
-      posFilter = pos;
-      levelFilter = 'all';
-      write(LS.pos, posFilter);
-      write(LS.level, String(levelFilter));
-      reviewQueue = [];
-      switchTab('learn');
-      renderFilters();
+    const all = VOCABULARY.filter(function (w) { return w.pos === pos; });
+    const allLearned = all.filter(function (w) { return learned.has(w.key); }).length;
+    let c = 0, w = 0;
+    all.forEach(function (word) {
+      if (stats[word.key]) { c += stats[word.key].c || 0; w += stats[word.key].w || 0; }
     });
-    row.appendChild(posBtn);
+    const rate = (c + w) > 0 ? Math.round(c / (c + w) * 100) : null;
+    row.appendChild(mapLabel(posFull(pos), allLearned + '/' + all.length,
+      rate === null ? null : rateColor(rate),
+      function () { applyFilter(pos, 'all'); }));
 
     LEVELS.forEach(function (lv) {
       const info = mapCell(pos, lv);
       const cell = document.createElement('button');
       cell.type = 'button';
       cell.className = 'map-cell ' + accuracyClass(info.rate);
-      cell.title = posLabel(pos) + ' · ' + lv + ': ' + info.learned + '/' + info.total +
+      cell.title = posFull(pos) + ' · ' + levelName(lv) + ': ' + info.learned + '/' + info.total +
         (info.rate === null ? '' : ' · ' + info.rate + '%');
       cell.setAttribute('aria-label', cell.title);
       const fill = document.createElement('span');
       fill.className = 'fill';
       fill.style.width = info.share + '%';
       cell.appendChild(fill);
-      cell.addEventListener('click', function () {
-        posFilter = pos;
-        levelFilter = lv;
-        write(LS.pos, posFilter);
-        write(LS.level, String(levelFilter));
-        reviewQueue = [];
-        switchTab('learn');
-        renderFilters();
-      });
+      cell.addEventListener('click', function () { applyFilter(pos, lv); });
       row.appendChild(cell);
     });
-
-    const all = VOCABULARY.filter(function (w) { return w.pos === pos; });
-    const allLearned = all.filter(function (w) { return learned.has(w.key); }).length;
-    let c = 0, w = 0;
-    all.forEach(function (word) { if (stats[word.key]) { c += stats[word.key].c || 0; w += stats[word.key].w || 0; } });
-    const rate = (c + w) > 0 ? Math.round(c / (c + w) * 100) : null;
-    row.appendChild(mapCount(allLearned + '/' + all.length, rate === null ? null : rateColor(rate)));
     box.appendChild(row);
   });
 
   const foot = document.createElement('div');
   foot.className = 'map-row map-foot';
-  const footLabel = document.createElement('span');
-  footLabel.className = 'map-pos';
-  footLabel.textContent = t('total');
-  foot.appendChild(footLabel);
+  foot.appendChild(mapLabel(t('total'), learned.size + '/' + VOCABULARY.length, null, null));
   LEVELS.forEach(function (lv) {
     const words = VOCABULARY.filter(function (w) { return w.level === lv; });
     const done = words.filter(function (w) { return learned.has(w.key); }).length;
     const cell = document.createElement('button');
     cell.type = 'button';
     cell.className = 'map-cell';
-    cell.title = lv + ': ' + done + '/' + words.length;
+    cell.title = levelName(lv) + ': ' + done + '/' + words.length;
     cell.setAttribute('aria-label', cell.title);
     const fill = document.createElement('span');
     fill.className = 'fill';
     fill.style.width = (words.length ? Math.round(done / words.length * 100) : 0) + '%';
     cell.appendChild(fill);
-    cell.addEventListener('click', function () {
-      posFilter = 'all';
-      levelFilter = lv;
-      write(LS.pos, posFilter);
-      write(LS.level, String(levelFilter));
-      reviewQueue = [];
-      switchTab('learn');
-      renderFilters();
-    });
+    cell.addEventListener('click', function () { applyFilter('all', lv); });
     foot.appendChild(cell);
   });
-  foot.appendChild(mapCount(learned.size + '/' + VOCABULARY.length));
   box.appendChild(foot);
 }
 
@@ -1470,58 +1731,12 @@ function renderCharts() {
 }
 
 function renderProgress() {
+  dirty.progress = false;
   renderProgressMap();
   renderProgressStats();
   renderCharts();
 }
 
-
-function updateThemeButton() {
-  const btn = document.getElementById('btn-theme');
-  if (!btn) return;
-  const dark = currentTheme === 'dark';
-  btn.textContent = dark ? '☀️' : '🌙';
-  const label = t(dark ? 'themeLight' : 'themeDark');
-  btn.title = label;
-  btn.setAttribute('aria-label', label);
-}
-
-function applyTheme(theme, persist) {
-  currentTheme = theme === 'dark' ? 'dark' : 'light';
-  document.documentElement.setAttribute('data-theme', currentTheme);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', currentTheme === 'dark' ? '#16120f' : '#f5ede0');
-  if (persist) write(LS.theme, currentTheme);
-  updateThemeButton();
-}
-
-function toggleTheme() {
-  applyTheme(currentTheme === 'dark' ? 'light' : 'dark', true);
-}
-
-function applyEmojiSetting() {
-  document.documentElement.classList.toggle('hide-emoji', !showEmoji);
-  const btn = document.getElementById('btn-emoji');
-  if (btn) {
-    btn.classList.toggle('active', showEmoji);
-    const label = t('emojiToggle');
-    btn.title = label;
-    btn.setAttribute('aria-label', label);
-  }
-}
-function toggleEmoji() {
-  showEmoji = !showEmoji;
-  write(LS.emoji, showEmoji ? '1' : '0');
-  applyEmojiSetting();
-}
-
-function updateFlags() {
-  document.querySelectorAll('.flag-btn').forEach(function (b) {
-    const active = b.dataset.lang === currentLang;
-    b.classList.toggle('active', active);
-    b.setAttribute('aria-pressed', active ? 'true' : 'false');
-  });
-}
 
 function applyLanguage() {
   document.documentElement.lang = currentLang;
@@ -1529,12 +1744,14 @@ function applyLanguage() {
     el.textContent = t(el.dataset.i18n);
   });
   updateProgress();
-  updateFlags();
-  updateThemeButton();
+  updateThemeSeg();
+  updateLangSeg();
   applyEmojiSetting();
   updateReverseUI();
   updateSortButton();
-  renderFilters();
+  renderFilterBars();
+  renderFilterSheet();
+  syncSettings();
 
   const kbBtn = document.getElementById('btn-keyboard');
   if (kbBtn) {
@@ -1545,10 +1762,18 @@ function applyLanguage() {
   if (kbClose) kbClose.setAttribute('aria-label', t('keyboardHide'));
   const search = document.getElementById('word-search');
   if (search) search.placeholder = t('searchPlaceholder');
+  const settingsBtn = document.getElementById('btn-settings');
+  if (settingsBtn) {
+    settingsBtn.title = t('settingsTitle');
+    settingsBtn.setAttribute('aria-label', t('settingsTitle'));
+  }
+  document.getElementById('filters-close').setAttribute('aria-label', t('close'));
+  document.getElementById('settings-close').setAttribute('aria-label', t('close'));
 
   const hint = document.getElementById('learn-hint');
   if (hint) hint.textContent = '';
 
+  markAllDirty();
   if (document.getElementById('screen-learn').classList.contains('active')) {
     renderLearnCard();
   } else if (document.getElementById('screen-review').classList.contains('active')) {
@@ -1563,16 +1788,6 @@ function setLang(code) {
   hideModal();
   applyLanguage();
 }
-
-document.querySelectorAll('.flag-btn').forEach(function (b) {
-  b.addEventListener('click', function () { setLang(b.dataset.lang); });
-});
-document.getElementById('btn-theme').addEventListener('click', toggleTheme);
-document.getElementById('btn-keyboard').addEventListener('click', onKeyboardToggle);
-document.getElementById('btn-emoji').addEventListener('click', toggleEmoji);
-document.getElementById('btn-keyboard-close').addEventListener('click', function () {
-  setKeyboardOpen(false);
-});
 
 
 const HE_KEYS = ['א','ב','ג','ד','ה','ו','ז','ח','ט','י',
@@ -1756,6 +1971,11 @@ function onKeyboardToggle() {
   setKeyboardOpen(!keyboardOpen);
 }
 
+document.getElementById('btn-keyboard').addEventListener('click', onKeyboardToggle);
+document.getElementById('btn-keyboard-close').addEventListener('click', function () {
+  setKeyboardOpen(false);
+});
+
 
 function showModal(emoji, title, hebrew, meaning) {
   document.getElementById('modal-emoji').textContent = emoji;
@@ -1767,7 +1987,7 @@ function showModal(emoji, title, hebrew, meaning) {
 function hideModal() { document.getElementById('modal').classList.remove('show'); }
 
 
-document.getElementById('btn-reset').addEventListener('click', function () {
+function resetProgress() {
   if (!confirm(t('resetConfirm'))) return;
   learned = new Set();
   selected = new Set();
@@ -1778,26 +1998,24 @@ document.getElementById('btn-reset').addEventListener('click', function () {
   writeJSON(LS.stats, stats);
   writeJSON(LS.history, history);
   reviewQueue = [];
+  currentReviewWord = null;
+  currentLearnWord = null;
+  markAllDirty();
+  closeSheet('settings-sheet');
   updateProgress();
-  renderFilters();
+  renderFilterBars();
+  renderFilterSheet();
   renderLearnCard();
   if (document.getElementById('screen-review').classList.contains('active')) switchSubTab(currentSubTab);
-});
+}
+document.getElementById('btn-reset').addEventListener('click', resetProgress);
 
 
-applyTheme(currentTheme, false);
+applyTheme(themeMode, false);
 buildKeyboard();
 applyLanguage();
 updateProgress();
-renderFilters();
-renderLearnCard();
-renderReview();
-updateReverseUI();
+renderFilterBars();
+renderFilterSheet();
+syncSettings();
 syncKeyboard();
-
-let lastTouchEnd = 0;
-document.addEventListener('touchend', function (e) {
-  const now = Date.now();
-  if (now - lastTouchEnd <= 300) e.preventDefault();
-  lastTouchEnd = now;
-}, { passive: false });

@@ -20,14 +20,15 @@ The app needs no install and works offline. Fonts are bundled in `fonts/`.
 
 ## Filters
 
-The filters are shared by learning, practice and the word list.
+The filters are shared by learning, practice and the word list. The screen shows only a bar with the current choice and a **Filters** button. The button opens a bottom sheet.
 
-- **Part of speech:** all, nouns, verbs, adjectives, adverbs, numerals, pronouns, particles, prepositions, interjections, conjunctions.
+- **Part of speech:** all, nouns, verbs, adjectives, adverbs, numerals, pronouns, particles, prepositions, interjections, conjunctions. Full names, no abbreviations.
 - **Level:** all, 1–5. Dot colour: green, yellow, orange, red, black.
-- A chip count uses the other filter too.
+- A count next to a name uses the other filter too.
 - **Select all** selects every word in the current filter, including unlearned words.
 - **Clear** removes the selection in the current filter.
 - **Reset filter** returns “all parts of speech” and “all levels”.
+- **Show N** closes the sheet.
 
 ---
 
@@ -86,11 +87,26 @@ History is stored per day: new words, correct answers, mistakes.
 
 ---
 
+## Settings
+
+The ⚙️ button in the header opens the settings sheet.
+
+- **Theme:** light, dark, system.
+- **Emoji:** on / off.
+- **Transliteration:** on / off. It appears under the meaning on the Learn card and in the word list.
+- **Interface language:** Russian or English.
+- **Reset progress:** deletes learned words, statistics and history.
+
+The ⌨️ button in the header toggles the on-screen keyboard.
+
+---
+
 ## Speech
 
-- 🔊 and 🐢 buttons on the Learn card.
-- If the system has a Hebrew voice, the Hebrew word is read.
-- If there is no Hebrew voice, the transliteration is used.
+- 🔊 and 🐢 buttons on the Learn card and a 🔊 button in the word list.
+- Ready mp3 files live in `audio/`, one per word. The voice is `he-IL-HilaNeural`.
+- The slow button plays the same file at speed 0.75.
+- If a file is missing or the browser cannot play it, the system voice is used.
 - On iOS, sound starts only after a tap.
 
 ---
@@ -117,7 +133,8 @@ Dictionary sources live in `vocabulary/*.json`. One file per part of speech. Fie
 - `pos`: `noun`, `verb`, `adj`, `adv`, `num`, `pron`, `part`, `prep`, `interj`, `conj`.
 - `level`: 1–5, where 1 is the basics and 5 is rare or literary.
 - `hebrew` has no niqqud; `hebrewNikud` has full niqqud.
-- `translit` and `translitEn` are not shown in the app. They are only a fallback for speech.
+- `translit` and `translitEn` are shown only when the transliteration setting is on, and are also a fallback for speech.
+- `audio` is added by the build script and points to `audio/*.mp3`.
 
 Build `js/data.js` from the JSON files:
 
@@ -125,7 +142,16 @@ Build `js/data.js` from the JSON files:
 python3 tools/build-data.py
 ```
 
-The script checks fields, levels, parts of speech and duplicates, then sorts words by level and part of speech.
+The script checks fields, levels, parts of speech and duplicates, sorts words by level and part of speech, and adds the audio path.
+
+Generate audio for new words (needs the `edge-tts` package):
+
+```fish
+pip install edge-tts
+python3 tools/build-audio.py
+```
+
+The script skips files that already exist. Change the voice with `VOICE=he-IL-AvriNeural python3 tools/build-audio.py`.
 
 ---
 
@@ -143,9 +169,10 @@ The script checks fields, levels, parts of speech and duplicates, then sorts wor
 | `hebrew_v3_lang` | interface language |
 | `hebrew_v3_keyboard` | on-screen keyboard state |
 | `hebrew_v3_emoji` | emoji visibility |
+| `hebrew_v3_translit` | transliteration visibility |
 | `hebrew_v3_reverse` | practice mode |
 | `hebrew_v3_script` | Hebrew script style |
-| `hebrew_theme_v1` | theme |
+| `hebrew_theme_v1` | theme: `light`, `dark` or `system` |
 
 Version 2 keys (`hebrew100_*`) are no longer read. Old progress is not migrated.
 
@@ -155,4 +182,5 @@ Version 2 keys (`hebrew100_*`) are no longer read. Old progress is not migrated.
 
 - No spaced repetition. The practice queue is random.
 - History lives only in the browser. Clearing site data deletes progress.
-- Speech depends on system voices.
+- The mp3 files take about 7 MB. New words must be voiced by the script.
+- If an audio file is missing, quality depends on system voices.

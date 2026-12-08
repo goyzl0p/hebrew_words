@@ -11,7 +11,7 @@
 <link rel="preload" href="fonts/NotoSerifHebrew-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/GveretLevin-hebrew.woff2" as="font" type="font/woff2" crossorigin>
 <script>
-(function(){var t=null;try{t=localStorage.getItem('hebrew_theme_v1');}catch(e){}if(t!=='dark'&&t!=='light'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);})();
+(function(){var m=null;try{m=localStorage.getItem('hebrew_theme_v1');}catch(e){}if(m!=='dark'&&m!=='light'&&m!=='system')m='system';var t=m==='system'?((window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'):m;document.documentElement.setAttribute('data-theme',t);})();
 </script>
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -27,22 +27,18 @@
     <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
     <div class="progress-text" id="progress-text">0 / 0</div>
     <div class="header-tools">
-      <button class="tool-btn" id="btn-theme" type="button" title="Тёмная тема" aria-label="Тёмная тема">🌙</button>
       <button class="tool-btn" id="btn-keyboard" type="button" title="Клавиатура" aria-label="Клавиатура">⌨️</button>
-      <button class="tool-btn" id="btn-emoji" type="button" title="Эмодзи" aria-label="Эмодзи">🖼️</button>
-      <div class="lang-switch" id="lang-switch" role="group" aria-label="Language / Язык">
-        <button class="flag-btn" type="button" data-lang="ru" title="Русский" aria-label="Русский"><span aria-hidden="true">🇷🇺</span></button>
-        <button class="flag-btn" type="button" data-lang="en" title="English" aria-label="English"><span aria-hidden="true">🇺🇸</span></button>
-      </div>
+      <button class="tool-btn" id="btn-settings" type="button" title="Настройки" aria-label="Настройки">⚙️</button>
     </div>
   </div>
 </header>
 
 <main id="screen-learn" class="active">
-  <div class="filters" id="filters-learn"></div>
+  <div class="filter-bar" id="filter-bar-learn"></div>
   <div class="card" id="learn-card">
     <div class="emoji" id="learn-emoji"></div>
     <div class="en-label" id="learn-en"></div>
+    <div class="learn-translit" id="learn-translit" style="display:none;"></div>
     <div class="audio-row">
       <button class="audio-btn" id="btn-audio-1">🔊 1.0x</button>
       <button class="audio-btn" id="btn-audio-slow">🐢 0.75x</button>
@@ -67,7 +63,7 @@
   </div>
 
   <div id="review-train">
-    <div class="filters" id="filters-train"></div>
+    <div class="filter-bar" id="filter-bar-train"></div>
     <div class="rev-mode-bar" id="rev-mode-bar">
       <button class="pos-chip active" id="btn-dir-normal" type="button" data-i18n="dirNormal">Перевод → Иврит</button>
       <button class="pos-chip" id="btn-dir-reverse" type="button" data-i18n="dirReverse">Иврит → Перевод</button>
@@ -98,7 +94,7 @@
   </div>
 
   <div id="review-words" style="display:none; flex-direction:column;">
-    <div class="filters" id="filters-words"></div>
+    <div class="filter-bar" id="filter-bar-words"></div>
     <div class="word-search-wrap">
       <input class="word-search" id="word-search" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Поиск">
       <button class="dict-btn word-sort" id="btn-sort" type="button">↕️</button>
@@ -128,9 +124,56 @@
   </div>
 </main>
 
-<footer>
-  <button class="reset-btn" id="btn-reset" data-i18n="reset">Сбросить прогресс</button>
-</footer>
+<div class="sheet" id="filters-sheet" aria-hidden="true">
+  <div class="sheet-card" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <span data-i18n="filtersTitle">Фильтры</span>
+      <button class="sheet-close" id="filters-close" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="sheet-section-title" data-i18n="posTitle">Часть речи</div>
+      <div class="pos-grid" id="filter-pos-grid"></div>
+      <div class="sheet-section-title" data-i18n="levelTitle">Уровень</div>
+      <div class="level-list" id="filter-level-list"></div>
+    </div>
+    <div class="sheet-actions" id="filter-actions"></div>
+    <button class="btn-primary" id="filter-apply" type="button">Показать</button>
+  </div>
+</div>
+
+<div class="sheet" id="settings-sheet" aria-hidden="true">
+  <div class="sheet-card" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <span data-i18n="settingsTitle">Настройки</span>
+      <button class="sheet-close" id="settings-close" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="sheet-section-title" data-i18n="themeTitle">Тема</div>
+      <div class="seg" id="theme-seg">
+        <button type="button" data-theme-mode="light" data-i18n="themeLightShort">Светлая</button>
+        <button type="button" data-theme-mode="dark" data-i18n="themeDarkShort">Тёмная</button>
+        <button type="button" data-theme-mode="system" data-i18n="themeSystem">Системная</button>
+      </div>
+      <div class="sheet-section-title" data-i18n="displayTitle">Отображение</div>
+      <label class="setting-row">
+        <span data-i18n="settingEmoji">Эмодзи</span>
+        <input type="checkbox" id="set-emoji">
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+      <label class="setting-row">
+        <span data-i18n="settingTranslit">Транслитерация</span>
+        <input type="checkbox" id="set-translit">
+        <span class="switch" aria-hidden="true"></span>
+      </label>
+      <div class="sheet-section-title" data-i18n="langTitle">Язык интерфейса</div>
+      <div class="seg" id="lang-seg">
+        <button type="button" data-lang="ru">🇷🇺 Русский</button>
+        <button type="button" data-lang="en">🇺🇸 English</button>
+      </div>
+      <button class="btn-primary danger" id="btn-reset" data-i18n="reset">Сбросить прогресс</button>
+    </div>
+  </div>
+</div>
 
 <div class="keyboard" id="keyboard" aria-hidden="true">
   <div class="keyboard-head">
