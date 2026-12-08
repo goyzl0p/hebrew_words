@@ -1,6 +1,6 @@
 # Hebrew · 576 Words — Trainer
 
-[Open the app](https://websamurai01.github.io/hebrewcommonwords/) · [Русская версия](README_RU.md)
+[Open the app](https://goyzl0p.github.io/hebrew_words/) · [Русская версия](README_RU.md)
 
 A single-page offline app for learning Hebrew words. 576 words at A1–A2 level, 10 parts of speech, 5 difficulty levels. Letter-by-letter learning, memory checks, a searchable word list, a category progress map and a daily history.
 
@@ -8,7 +8,7 @@ A single-page offline app for learning Hebrew words. 576 words at A1–A2 level,
 
 ## Quick start
 
-1. [Open the app](https://websamurai01.github.io/hebrewcommonwords/).
+1. [Open the app](https://goyzl0p.github.io/hebrew_words/).
 2. Pick a part of speech and a level in the filters. “All” means no limit.
 3. On **Learn**, type the shown word letter by letter from right to left.
 4. Open **Review** to practise what you learned.
