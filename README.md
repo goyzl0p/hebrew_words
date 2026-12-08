@@ -1,4 +1,15 @@
-# Hebrew · 576 Words
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.svg">
+  <img src="assets/hero-light.svg" width="100%" alt="Hebrew · 576 Words">
+</picture>
+
+[![Live](https://img.shields.io/badge/live-open-c8654d?style=flat-square)](https://goyzl0p.github.io/hebrew_words/)
+![Offline](https://img.shields.io/badge/offline-yes-6b8e4e?style=flat-square)
+![No build](https://img.shields.io/badge/build-none-2d7d8c?style=flat-square)
+
+</div>
 
 > **Mission:** A small offline trainer for the most useful Hebrew words. Ten parts of speech, five levels, and a progress map that shows where to go next.
 
