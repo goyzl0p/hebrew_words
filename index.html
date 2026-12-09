@@ -24,8 +24,10 @@
     </div>
     <div class="wrap-squares" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>
-  <div class="wrap-word heb" dir="rtl">מילים</div>
-  <div class="title" id="app-title">Иврит · слова</div>
+  <div class="wrap-head">
+    <div class="title" id="app-title">Иврит · слова</div>
+    <div class="wrap-word heb" dir="rtl">מילים</div>
+  </div>
   <div class="wrap-rule"></div>
   <div class="tabs">
     <div class="tab active" id="tab-learn" data-i18n="tabLearn">Обучение</div>
@@ -43,11 +45,11 @@
     <div class="emoji" id="learn-emoji"></div>
     <div class="en-label" id="learn-en"></div>
     <div class="learn-translit" id="learn-translit" style="display:none;"></div>
+    <div class="cells" id="learn-cells"></div>
     <div class="audio-row">
       <button class="audio-btn" id="btn-audio-1">🔊 1.0x</button>
       <button class="audio-btn" id="btn-audio-slow">🐢 0.75x</button>
     </div>
-    <div class="cells" id="learn-cells"></div>
   </div>
   <div class="empty" id="learn-empty" style="display:none;">
     <div class="empty-icon">🎉</div>
@@ -68,15 +70,6 @@
 
   <div id="review-train">
     <div class="filter-bar" id="filter-bar-train"></div>
-    <div class="rev-mode-bar" id="rev-mode-bar">
-      <button class="pos-chip active" id="btn-dir-normal" type="button" data-i18n="dirNormal">Перевод → Иврит</button>
-      <button class="pos-chip" id="btn-dir-reverse" type="button" data-i18n="dirReverse">Иврит → Перевод</button>
-    </div>
-    <div class="rev-script-bar" id="rev-script-bar" style="display:none;">
-      <button class="pos-chip active" id="btn-script-plain" type="button" data-i18n="scriptPlain">Обычный</button>
-      <button class="pos-chip" id="btn-script-nikud" type="button" data-i18n="scriptNikud">Никуд</button>
-      <button class="pos-chip" id="btn-script-cursive" type="button" data-i18n="scriptCursive">Прописной</button>
-    </div>
     <div class="empty" id="review-empty">
       <div class="empty-icon">📚</div>
       <div class="empty-title" data-i18n="emptyReviewTitle">Пока нечего проверять</div>
@@ -89,7 +82,7 @@
         <div class="emoji" id="review-emoji"></div>
         <div class="en-label" id="review-en"></div>
         <div class="review-hebrew-prompt" id="review-hebrew-prompt" dir="rtl" lang="he" style="display:none;"></div>
-        <input class="review-input" id="review-input" lang="he" dir="rtl" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="…">
+        <input class="review-input" id="review-input" lang="he" dir="rtl" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <div class="review-answer" id="review-answer"></div>
         <button class="btn-primary" id="btn-check" data-i18n="check">Проверить</button>
         <button class="audio-btn" id="btn-review-show" type="button" data-i18n="showAnswer" style="display:none; margin-top:10px; justify-content:center;">Показать ответ</button>
@@ -175,6 +168,28 @@
         <button type="button" data-lang="en">🇺🇸 English</button>
       </div>
       <button class="btn-primary danger" id="btn-reset" data-i18n="reset">Сбросить прогресс</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="mode-sheet" aria-hidden="true">
+  <div class="sheet-card" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <span data-i18n="modeTitle">Режим</span>
+      <button class="sheet-close" id="mode-close" type="button" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="sheet-body">
+      <div class="sheet-section-title" data-i18n="directionTitle">Направление</div>
+      <div class="rev-mode-bar" id="rev-mode-bar">
+        <button class="pos-chip active" id="btn-dir-normal" type="button" data-i18n="dirNormal">Перевод → Иврит</button>
+        <button class="pos-chip" id="btn-dir-reverse" type="button" data-i18n="dirReverse">Иврит → Перевод</button>
+      </div>
+      <div class="sheet-section-title" id="script-title" data-i18n="scriptTitle" style="display:none;">Шрифт</div>
+      <div class="rev-script-bar" id="rev-script-bar" style="display:none;">
+        <button class="pos-chip active" id="btn-script-plain" type="button" data-i18n="scriptPlain">Обычный</button>
+        <button class="pos-chip" id="btn-script-nikud" type="button" data-i18n="scriptNikud">Никуд</button>
+        <button class="pos-chip" id="btn-script-cursive" type="button" data-i18n="scriptCursive">Прописной</button>
+      </div>
     </div>
   </div>
 </div>

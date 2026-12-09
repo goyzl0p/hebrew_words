@@ -61,11 +61,18 @@ let history = readJSON(LS.history, {});
 if (!history || typeof history !== 'object') history = {};
 
 let dictSort = readString(LS.sort, 'default');
-let posFilter = readString(LS.pos, 'all');
-if (posFilter !== 'all' && POS_ORDER.indexOf(posFilter) === -1) posFilter = 'all';
-let levelFilter = readString(LS.level, 'all');
-if (levelFilter !== 'all' && LEVELS.indexOf(Number(levelFilter)) === -1) levelFilter = 'all';
-else if (levelFilter !== 'all') levelFilter = Number(levelFilter);
+function loadFilter(key, allowed) {
+  let raw = null;
+  try { raw = localStorage.getItem(key); } catch (e) {}
+  if (raw === null || raw === '') return new Set();
+  let val;
+  try { val = JSON.parse(raw); } catch (e) { val = raw; }
+  if (val === 'all' || val === null) return new Set();
+  const list = Array.isArray(val) ? val : [val];
+  return new Set(list.filter(function (v) { return allowed.indexOf(v) !== -1; }));
+}
+let posFilter = loadFilter(LS.pos, POS_ORDER);
+let levelFilter = loadFilter(LS.level, LEVELS);
 
 let currentLang = readString(LS.lang, 'ru') === 'en' ? 'en' : 'ru';
 let themeMode = readString(LS.theme, 'system');
@@ -144,7 +151,10 @@ const I18N = {
     scriptPlain: 'Обычный',
     scriptNikud: 'Никуд',
     scriptCursive: 'Прописной',
-    reversePlaceholder: 'значение по-русски…',
+    modeTitle: 'Режим',
+    modeBtn: 'Режим',
+    directionTitle: 'Направление',
+    scriptTitle: 'Шрифт',
     showAnswer: 'Показать ответ',
     searchPlaceholder: 'Поиск по слову или переводу',
     sortDefault: 'По порядку',
@@ -226,7 +236,10 @@ const I18N = {
     scriptPlain: 'Print',
     scriptNikud: 'Niqqud',
     scriptCursive: 'Cursive',
-    reversePlaceholder: 'meaning in English…',
+    modeTitle: 'Mode',
+    modeBtn: 'Mode',
+    directionTitle: 'Direction',
+    scriptTitle: 'Script',
     showAnswer: 'Show answer',
     searchPlaceholder: 'Search by word or meaning',
     sortDefault: 'In order',
@@ -397,10 +410,10 @@ function historyAccuracy(days) {
 
 
 function posMatches(word) {
-  return posFilter === 'all' || word.pos === posFilter;
+  return posFilter.size === 0 || posFilter.has(word.pos);
 }
 function levelMatches(word) {
-  return levelFilter === 'all' || word.level === levelFilter;
+  return levelFilter.size === 0 || levelFilter.has(word.level);
 }
 function filteredWords() {
   return VOCABULARY.filter(function (w) { return posMatches(w) && levelMatches(w); });
@@ -414,13 +427,16 @@ function trainPool() {
   return pool.filter(function (w) { return learned.has(w.key); });
 }
 function hasActiveFilter() {
-  return posFilter !== 'all' || levelFilter !== 'all';
+  return posFilter.size > 0 || levelFilter.size > 0;
 }
-function countWith(filters) {
+function countPos(pos) {
   return VOCABULARY.filter(function (w) {
-    if (filters.pos !== undefined && filters.pos !== 'all' && w.pos !== filters.pos) return false;
-    if (filters.level !== undefined && filters.level !== 'all' && w.level !== filters.level) return false;
-    return true;
+    return levelMatches(w) && (pos === null || w.pos === pos);
+  }).length;
+}
+function countLevel(level) {
+  return VOCABULARY.filter(function (w) {
+    return posMatches(w) && (level === null || w.level === level);
   }).length;
 }
 
@@ -668,7 +684,10 @@ document.getElementById('btn-settings').addEventListener('click', function () {
 });
 document.getElementById('settings-close').addEventListener('click', function () { closeSheet('settings-sheet'); });
 document.getElementById('filters-close').addEventListener('click', function () { closeSheet('filters-sheet'); });
-['filters-sheet', 'settings-sheet'].forEach(function (id) {
+if (document.getElementById('mode-close')) {
+  document.getElementById('mode-close').addEventListener('click', function () { closeSheet('mode-sheet'); });
+}
+['filters-sheet', 'settings-sheet', 'mode-sheet'].forEach(function (id) {
   document.getElementById(id).addEventListener('click', function (e) {
     if (e.target === this) closeSheet(id);
   });
@@ -702,8 +721,10 @@ function renderFilterBars() {
     const pool = filteredWords();
     const info = document.createElement('div');
     info.className = 'filter-bar-info';
-    const posText = posFilter === 'all' ? t('posAll') : posFull(posFilter);
-    const lvText = levelFilter === 'all' ? t('allLevels') : levelName(levelFilter);
+    const posText = posFilter.size === 0 ? t('posAll')
+      : POS_ORDER.filter(function (p) { return posFilter.has(p); }).map(posFull).join(', ');
+    const lvText = levelFilter.size === 0 ? t('allLevels')
+      : LEVELS.filter(function (lv) { return levelFilter.has(lv); }).map(levelName).join(', ');
     info.textContent = posText + ' · ' + lvText;
     const count = document.createElement('span');
     count.className = 'filter-bar-count';
@@ -715,6 +736,14 @@ function renderFilterBars() {
     btn.addEventListener('click', function () { openFilters(ctx); });
     el.appendChild(info);
     el.appendChild(count);
+    if (ctx === 'train') {
+      const modeBtn = document.createElement('button');
+      modeBtn.type = 'button';
+      modeBtn.className = 'filter-bar-btn';
+      modeBtn.textContent = t('modeBtn');
+      modeBtn.addEventListener('click', function () { openSheet('mode-sheet'); });
+      el.appendChild(modeBtn);
+    }
     el.appendChild(btn);
   });
 }
@@ -738,7 +767,8 @@ function renderFilterSheet() {
   function posOption(value, label, count) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'pos-option' + (posFilter === value ? ' active' : '');
+    const on = value === null ? posFilter.size === 0 : posFilter.has(value);
+    b.className = 'pos-option' + (on ? ' active' : '');
     const name = document.createElement('span');
     name.textContent = label;
     const n = document.createElement('span');
@@ -746,19 +776,20 @@ function renderFilterSheet() {
     n.textContent = String(count);
     b.appendChild(name);
     b.appendChild(n);
-    b.addEventListener('click', function () { setPosFilter(value); });
+    b.addEventListener('click', function () { togglePosFilter(value); });
     grid.appendChild(b);
   }
-  posOption('all', t('allPos'), countWith({ level: levelFilter }));
+  posOption(null, t('allPos'), countPos(null));
   POS_ORDER.forEach(function (pos) {
-    posOption(pos, posFull(pos), countWith({ pos: pos, level: levelFilter }));
+    posOption(pos, posFull(pos), countPos(pos));
   });
 
   function levelOption(value, label, count) {
     const b = document.createElement('button');
     b.type = 'button';
-    if (value === 'all') b.className = 'level-option all' + (levelFilter === 'all' ? ' active' : '');
-    else b.className = 'level-option lv-' + value + (levelFilter === value ? ' active' : '');
+    const on = value === null ? levelFilter.size === 0 : levelFilter.has(value);
+    if (value === null) b.className = 'level-option all' + (on ? ' active' : '');
+    else b.className = 'level-option lv-' + value + (on ? ' active' : '');
     const dot = document.createElement('span');
     dot.className = 'dot';
     const name = document.createElement('span');
@@ -766,16 +797,16 @@ function renderFilterSheet() {
     const n = document.createElement('span');
     n.className = 'n';
     n.textContent = String(count);
-    if (value === 'all') dot.style.background = 'var(--muted)';
+    if (value === null) dot.style.background = 'var(--muted)';
     b.appendChild(dot);
     b.appendChild(name);
     b.appendChild(n);
-    b.addEventListener('click', function () { setLevelFilter(value); });
+    b.addEventListener('click', function () { toggleLevelFilter(value); });
     levels.appendChild(b);
   }
-  levelOption('all', t('allLevels'), countWith({ pos: posFilter }));
+  levelOption(null, t('allLevels'), countLevel(null));
   LEVELS.forEach(function (lv) {
-    levelOption(lv, levelName(lv), countWith({ pos: posFilter, level: lv }));
+    levelOption(lv, levelName(lv), countLevel(lv));
   });
 
   if (activeFilterContext !== 'learn') {
@@ -805,28 +836,31 @@ function renderFilterSheet() {
   apply.onclick = function () { closeSheet('filters-sheet'); };
 }
 
-function setPosFilter(value) {
-  posFilter = value;
-  write(LS.pos, posFilter);
+function onFilterChanged() {
   reviewQueue = [];
   markAllDirty();
   afterFilterChange();
 }
-function setLevelFilter(value) {
-  levelFilter = value;
-  write(LS.level, String(levelFilter));
-  reviewQueue = [];
-  markAllDirty();
-  afterFilterChange();
+function togglePosFilter(value) {
+  if (value === null) posFilter.clear();
+  else if (posFilter.has(value)) posFilter.delete(value);
+  else posFilter.add(value);
+  saveSet(LS.pos, posFilter);
+  onFilterChanged();
+}
+function toggleLevelFilter(value) {
+  if (value === null) levelFilter.clear();
+  else if (levelFilter.has(value)) levelFilter.delete(value);
+  else levelFilter.add(value);
+  saveSet(LS.level, levelFilter);
+  onFilterChanged();
 }
 function resetFilters() {
-  posFilter = 'all';
-  levelFilter = 'all';
-  write(LS.pos, posFilter);
-  write(LS.level, String(levelFilter));
-  reviewQueue = [];
-  markAllDirty();
-  afterFilterChange();
+  posFilter.clear();
+  levelFilter.clear();
+  saveSet(LS.pos, posFilter);
+  saveSet(LS.level, levelFilter);
+  onFilterChanged();
 }
 function afterFilterChange() {
   renderFilterBars();
@@ -837,10 +871,10 @@ function afterFilterChange() {
 }
 
 function applyFilter(pos, level) {
-  posFilter = pos;
-  levelFilter = level;
-  write(LS.pos, posFilter);
-  write(LS.level, String(levelFilter));
+  posFilter = new Set(pos === 'all' ? [] : [pos]);
+  levelFilter = new Set(level === 'all' ? [] : [level]);
+  saveSet(LS.pos, posFilter);
+  saveSet(LS.level, levelFilter);
   reviewQueue = [];
   markAllDirty();
   renderFilterBars();
@@ -1132,6 +1166,8 @@ function updateReverseUI() {
   if (reverseBtn) reverseBtn.classList.toggle('active', reverseMode);
   const scriptBar = document.getElementById('rev-script-bar');
   if (scriptBar) scriptBar.style.display = reverseMode ? '' : 'none';
+  const scriptTitle = document.getElementById('script-title');
+  if (scriptTitle) scriptTitle.style.display = reverseMode ? '' : 'none';
   ['plain', 'nikud', 'cursive'].forEach(function (s) {
     const b = document.getElementById('btn-script-' + s);
     if (b) b.classList.toggle('active', reverseScript === s);
@@ -1217,7 +1253,6 @@ function renderReview() {
     input.lang = currentLang === 'ru' ? 'ru' : 'en';
     input.dir = 'ltr';
     input.style.direction = 'ltr';
-    input.placeholder = t('reversePlaceholder');
     answerEl.style.direction = 'ltr';
   } else {
     enEl.style.display = '';
@@ -1229,7 +1264,6 @@ function renderReview() {
     input.lang = 'he';
     input.dir = 'rtl';
     input.style.direction = 'rtl';
-    input.placeholder = '…';
     answerEl.style.direction = 'rtl';
   }
   applyKbInputGuard();
