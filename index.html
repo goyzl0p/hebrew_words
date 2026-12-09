@@ -19,7 +19,16 @@
 <body>
 
 <header>
+  <div class="wrap-top">
+    <div class="wrap-tools header-tools">
+      <button class="tool-btn" id="btn-keyboard" type="button" title="Клавиатура" aria-label="Клавиатура">⌨️</button>
+      <button class="tool-btn" id="btn-settings" type="button" title="Настройки" aria-label="Настройки">⚙️</button>
+    </div>
+    <div class="wrap-squares" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+  <div class="wrap-word heb" dir="rtl">מילים</div>
   <div class="title" id="app-title">Иврит · слова</div>
+  <div class="wrap-rule"></div>
   <div class="tabs">
     <div class="tab active" id="tab-learn" data-i18n="tabLearn">Обучение</div>
     <div class="tab" id="tab-review"><span data-i18n="tabReview">Проверка</span> (<span id="review-count">0</span>)</div>
@@ -27,10 +36,6 @@
   <div class="progress-wrap">
     <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
     <div class="progress-text" id="progress-text">0 / 0</div>
-    <div class="header-tools">
-      <button class="tool-btn" id="btn-keyboard" type="button" title="Клавиатура" aria-label="Клавиатура">⌨️</button>
-      <button class="tool-btn" id="btn-settings" type="button" title="Настройки" aria-label="Настройки">⚙️</button>
-    </div>
   </div>
 </header>
 
